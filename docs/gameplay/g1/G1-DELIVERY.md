@@ -16,9 +16,15 @@ G1 完成内容：旧主菜单接入 v2 入口、v2 正式主菜单（含永久�
 |---|---|
 | f7776a1 | chore(v2): complete g0 asset metadata baseline（补齐 G0 的 .meta 进 Git） |
 | 7dba80a | chore(v2): add v2 root directory metadata |
-| （本次待提交） | feat(v2): G1 formal entry, level select, progression, upgrades, save context |
+| 80ec729 | feat(v2): add application context singleton |
+| 77a0e86 | feat(v2): implement progression and upgrades |
+| c110b54 | feat(v2): add scene navigation |
+| 530f4b6 | feat(v2): add main menu and level select scenes |
+| a80f4de | feat(ui): add v2 entry to legacy menu and director loadScene mock |
+| c93b70d | test(v2): add progression and persistence tests |
+| 8f9aeef | docs(v2): add g1 delivery report |
 
-注：G1 的最终提交见 git log；所有新增 `.scene`、`.ts`、目录 `.meta` 均已纳入 Git。
+注：所有新增 `.scene`、`.ts`、目录 `.meta` 均已纳入 Git；G0 遗留的 v2 `.meta` 已在 f7776a1 / 7dba80a 补齐。
 
 ## 三、文件清单
 
