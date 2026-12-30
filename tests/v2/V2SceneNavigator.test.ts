@@ -165,6 +165,29 @@ describe('v2 G1 V2SceneNavigator', () => {
         });
         assert.deepEqual(callbackResult, returned);
     });
+
+    it('G2 startBattle：已解锁关卡记录配置并进入 V2Battle；锁定/非法关卡拒绝', () => {
+        const runtime = V2AppRuntime.createForTests({ storage: createMemoryStorage() });
+        const { loader, calls } = makeLoader();
+        const nav = new V2SceneNavigator(runtime, loader, 20260102);
+        const results: V2NavigationResult[] = [];
+        const res = nav.startBattle('level-01', (r) => results.push(r));
+        assert.equal(res.ok, true);
+        assert.deepEqual(calls, [V2_SCENES.battle]);
+        assert.equal(results[0].ok, true);
+        assert.equal(results[0].scene, 'V2Battle');
+        assert.deepEqual(runtime.getRuntimeConfig(), { mode: 'production', levelId: 'level-01', seed: 20260102 });
+
+        const locked = nav.startBattle('level-02');
+        assert.equal(locked.ok, false);
+        assert.equal(locked.reason, 'locked');
+        assert.equal(calls.length, 1);
+
+        const invalid = nav.startBattle('level-99');
+        assert.equal(invalid.ok, false);
+        assert.equal(invalid.reason, 'invalid-level');
+        assert.equal(calls.length, 1);
+    });
 });
 
 function rtSeed(_runtime: V2AppRuntime): number {
