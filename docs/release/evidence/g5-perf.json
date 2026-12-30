@@ -1,0 +1,184 @@
+{
+ "before": {
+  "nodes": 222,
+  "active": 211,
+  "canvasChildren": 2,
+  "battleRoots": 1,
+  "enemies": 1,
+  "mem": {
+   "used": 72032521,
+   "total": 131660457
+  }
+ },
+ "waves": [
+  {
+   "wave": 1,
+   "advanceSec": 0.05,
+   "state": "WAVE_CLEAR",
+   "kills": 6,
+   "enemyCount": 0,
+   "nodes": 244,
+   "mem": {
+    "used": 119868022,
+    "total": 169845658
+   }
+  },
+  {
+   "wave": 2,
+   "advanceSec": 0.09,
+   "state": "WAVE_CLEAR",
+   "kills": 14,
+   "enemyCount": 0,
+   "nodes": 248,
+   "mem": {
+    "used": 80358484,
+    "total": 138772928
+   }
+  },
+  {
+   "wave": 3,
+   "advanceSec": 0.08,
+   "state": "WAVE_CLEAR",
+   "kills": 24,
+   "enemyCount": 0,
+   "nodes": 249,
+   "mem": {
+    "used": 122611686,
+    "total": 171999962
+   }
+  },
+  {
+   "wave": 4,
+   "advanceSec": 0.07,
+   "state": "WAVE_CLEAR",
+   "kills": 36,
+   "enemyCount": 0,
+   "nodes": 247,
+   "mem": {
+    "used": 94870954,
+    "total": 149759262
+   }
+  },
+  {
+   "wave": 5,
+   "advanceSec": 0.1,
+   "state": "WAVE_CLEAR",
+   "kills": 48,
+   "enemyCount": 0,
+   "nodes": 251,
+   "mem": {
+    "used": 71976680,
+    "total": 131389240
+   }
+  },
+  {
+   "wave": 6,
+   "advanceSec": 0.09,
+   "state": "WAVE_CLEAR",
+   "kills": 57,
+   "enemyCount": 0,
+   "nodes": 251,
+   "mem": {
+    "used": 87625985,
+    "total": 143632201
+   }
+  },
+  {
+   "wave": 7,
+   "advanceSec": 0.1,
+   "state": "WAVE_CLEAR",
+   "kills": 69,
+   "enemyCount": 0,
+   "nodes": 251,
+   "mem": {
+    "used": 64891631,
+    "total": 125800547
+   }
+  },
+  {
+   "wave": 8,
+   "advanceSec": 0.33,
+   "state": "SETTLEMENT",
+   "kills": 82,
+   "enemyCount": 0,
+   "nodes": 255,
+   "mem": {
+    "used": 130117546,
+    "total": 177664194
+   }
+  }
+ ],
+ "afterBattle": {
+  "count": {
+   "nodes": 255,
+   "active": 238,
+   "canvasChildren": 2,
+   "battleRoots": 1,
+   "enemies": 1,
+   "mem": {
+    "used": 130117546,
+    "total": 177664194
+   }
+  },
+  "step": {
+   "state": "SETTLEMENT",
+   "result": {
+    "victory": true,
+    "stars": 3,
+    "rewardCoins": 40
+   },
+   "revive": {
+    "canRevive": false,
+    "reviveUsed": false,
+    "reviveInProgress": false
+   }
+  }
+ },
+ "afterLoop": [
+  {
+   "nodes": 222,
+   "active": 211,
+   "canvasChildren": 2,
+   "battleRoots": 1,
+   "enemies": 1,
+   "mem": {
+    "used": 120144438,
+    "total": 168323178
+   }
+  },
+  {
+   "nodes": 222,
+   "active": 211,
+   "canvasChildren": 2,
+   "battleRoots": 1,
+   "enemies": 1,
+   "mem": {
+    "used": 84470823,
+    "total": 145668915
+   }
+  },
+  {
+   "nodes": 222,
+   "active": 211,
+   "canvasChildren": 2,
+   "battleRoots": 1,
+   "enemies": 1,
+   "mem": {
+    "used": 67708102,
+    "total": 129194990
+   }
+  }
+ ],
+ "final": {
+  "nodes": 31,
+  "active": 30,
+  "canvasChildren": 2,
+  "battleRoots": 0,
+  "enemies": -1,
+  "mem": {
+   "used": 84255634,
+   "total": 135027182
+  }
+ },
+ "consoleErrors": 0
+}

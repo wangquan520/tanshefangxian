@@ -1,0 +1,99 @@
+{
+ "results": [
+  {
+   "name": "R1 v1 主界面关卡选择/炮塔升级视图可用",
+   "ok": true,
+   "detail": "levels=True upgrades=True"
+  },
+  {
+   "name": "R1 v1 开始游戏进入战斗逻辑未破坏",
+   "ok": true,
+   "detail": "state={'gm': True, 'hasEventBusState': False, 'uiRoot': True, 'battleSim': True} battleUI=True"
+  },
+  {
+   "name": "R1 v1 存档未被 v2 流程改动",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R2 Main→V2Main→V2LevelSelect",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R3 首次进入 level-01 显示新手引导",
+   "ok": true,
+   "detail": "tutorial={'active': True, 'step': 'recruit'}"
+  },
+  {
+   "name": "R3 跳过引导写入 tutorialDone 并隐藏",
+   "ok": true,
+   "detail": "tutorial={'active': False, 'step': 'recruit'} done=True"
+  },
+  {
+   "name": "R4 level-01 完整 8 波结算",
+   "ok": true,
+   "detail": "{\"victory\": true, \"stars\": 3, \"rewardCoins\": 190, \"firstClearRewardGranted\": true, \"g4Rewards\": {\"repeatClearCoins\": 40, \"firstClearCoins\": 100, \"threeStarBonusCoins\": 30, \"firstBossKillCoins\": 20}, \"saved\": true}"
+  },
+  {
+   "name": "R4 level-01 首通奖励发放",
+   "ok": true,
+   "detail": "coins=190 rewards={'repeatClearCoins': 40, 'firstClearCoins': 100, 'threeStarBonusCoins': 30, 'firstBossKillCoins': 20}"
+  },
+  {
+   "name": "R4 level-01 胜利广告按钮存在（默认适配器 not_available）",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "R4 非微信/未配置广告点击不发奖励",
+   "ok": true,
+   "detail": "coins 190→190"
+  },
+  {
+   "name": "R5 通关后 level-02 状态更新",
+   "ok": true,
+   "detail": "status=☆☆☆  可挑战"
+  },
+  {
+   "name": "R6 level-02 完整结算",
+   "ok": true,
+   "detail": "victory=True stars=3 coins=245"
+  },
+  {
+   "name": "R6 level-03 完整结算",
+   "ok": true,
+   "detail": "victory=True stars=3 coins=300"
+  },
+  {
+   "name": "R6 level-04 完整结算",
+   "ok": true,
+   "detail": "victory=True stars=3 coins=355"
+  },
+  {
+   "name": "R6 level-05 完整结算",
+   "ok": true,
+   "detail": "victory=True stars=3 coins=430"
+  },
+  {
+   "name": "R6 level-06 完整结算",
+   "ok": true,
+   "detail": "victory=True stars=3 coins=520"
+  },
+  {
+   "name": "R7 退出重进存档一致",
+   "ok": true,
+   "detail": "len=626"
+  },
+  {
+   "name": "R7 v1 存档全程不变",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "控制台零错误（排除预览热更新 WebSocket）",
+   "ok": true,
+   "detail": "errors=0"
+  }
+ ]
+}
