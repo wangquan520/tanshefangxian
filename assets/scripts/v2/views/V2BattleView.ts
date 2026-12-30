@@ -1,39 +1,52 @@
 /**
- * v2 正式战斗视图（G2，Cocos 组件层）。
+ * v2 正式战斗视图（G3：UI 组件组合入口）。
  *
- * 由 V2BattleBootstrap 在 V2Battle.scene 中创建。只负责展示与输入：
- *  - 读取 V2BattleController 快照，驱动 HUD、槽位、招募/合成面板、结算面板；
- *  - 全部数据与事务在 V2BattleController / V2BattlefieldAdapter 中，视图不直接读写存档；
- *  - 场景跳转走 V2SceneNavigator。
+ * 结构：
+ *   V2BattleRoot
+ *     ├── BattleRoot（缩放/定位的战场容器）
+ *     │     ├── BattlefieldView（v1 BattlefieldArt 地图 + 兜底道路）
+ *     │     ├── V2TowerView（炮塔外观/等级/开火后坐）
+ *     │     ├── EnemyView（敌人移动定位/受击闪白/Boss 光环）
+ *     │     ├── ProjectileView（弹丸/拖尾）
+ *     │     └── EffectView（命中/爆炸/死亡/合成/升级/Boss/波次/胜负特效，对象池）
+ *     ├── V2BattleHUD
+ *     ├── RecruitPanel
+ *     ├── MergePreview
+ *     ├── InventoryPanel
+ *     ├── TowerSlotView × 3
+ *     ├── V2StartWave / V2BattleMessage / V2PauseButton / V2BattleBackButton
+ *     ├── PausePanel（遮罩 + 继续/重开二次确认/返回/音效开关）
+ *     └── ResultPanel（胜负/星级/统计/奖励/返回）
  *
- * 布局为 960×640 横屏：左侧/中部战场（复用 v1 敌人路径与伪 3D 俯视绘制），
- * 右侧招募/合成面板；顶部 HUD；底部重启/返回；结束显示结算面板。
+ * 视图只负责显示与输入：所有业务事务调用 V2BattleController；不直接改存档
+ * （音效开关与暂停面板设置读写 v2 存档 settings，属最小 UI 设置能力）。
  */
 
 import { Color, Graphics, Node, UITransform } from 'cc';
-import {
-    clearChildren,
-    createButton,
-    createGraphicsNode,
-    createLabel,
-    createUINode,
-    drawPanel,
-    toColor,
-    type UIButton,
-} from '../../ui/uiWidgets';
+import { createGraphicsNode, createLabel, createUINode, drawPanel, toColor } from '../../ui/uiWidgets';
 import { addArtSprite } from '../../ui/ArtSprites';
-import { DEFAULT_BATTLEFIELD } from '../../battle/BattlefieldConfig';
-import type { BattleFx } from '../../battle/BattleSimulation';
-import { V2_DESIGN_HEIGHT, V2_DESIGN_WIDTH, V2_SCENES } from '../config/V2GameConfig';
+import { V2_DESIGN_HEIGHT, V2_DESIGN_WIDTH } from '../config/V2GameConfig';
 import { V2AppRuntime } from '../app/V2AppContext';
 import { createCocosSceneLoader } from '../navigation/V2CocosSceneLoader';
 import { V2SceneNavigator, type V2SceneLoader } from '../navigation/V2SceneNavigator';
 import { V2BattleController } from '../battle/V2BattleController';
 import { V2BattleState, type V2BattleSnapshot } from '../battle/V2BattleTypes';
-import { formatBattleResultSummary, starsLabel } from '../battle/V2BattleResult';
 import { getV2BattleLevelConfig } from '../battle/V2BattleConfig';
 import { V2_BATTLE_SLOT_POSITIONS } from '../battle/V2BattlefieldAdapter';
-import { towerDisplayName } from '../../v2playtest/V2PlaytestEconomy';
+import { V2AudioBridge } from '../audio/V2AudioBridge';
+import { V2BattleHUD } from '../ui/battle/V2BattleHUD';
+import { RecruitPanel } from '../ui/battle/RecruitPanel';
+import { InventoryPanel } from '../ui/battle/InventoryPanel';
+import { TowerSlotView } from '../ui/battle/TowerSlotView';
+import { MergePreview } from '../ui/battle/MergePreview';
+import { PausePanel } from '../ui/battle/PausePanel';
+import { ResultPanel } from '../ui/battle/ResultPanel';
+import { V2Button } from '../ui/common/V2Button';
+import { BattlefieldView } from './battle/BattlefieldView';
+import { V2TowerView } from './battle/V2TowerView';
+import { EnemyView } from './battle/EnemyView';
+import { ProjectileView } from './battle/ProjectileView';
+import { EffectView } from './battle/EffectView';
 
 export interface V2BattleViewDeps {
     runtime?: V2AppRuntime;
@@ -45,65 +58,45 @@ export interface V2BattleViewDeps {
 
 const W = V2_DESIGN_WIDTH;
 const H = V2_DESIGN_HEIGHT;
-/** 战场绘制缩放（逻辑 960×640 → 视图约 690×460） */
 const BATTLE_SCALE = 0.70;
 const BATTLE_X = -122;
 const BATTLE_Y = 4;
-
-interface ActiveEffect {
-    x: number;
-    y: number;
-    age: number;
-    life: number;
-    radius: number;
-    kind: BattleFx['kind'];
-}
 
 export class V2BattleView {
     readonly root: Node;
 
     private readonly runtime: V2AppRuntime;
     private readonly navigator: V2SceneNavigator;
-    private readonly controller: V2BattleController;
     private readonly levelId: string;
+    private readonly seed: number | undefined;
+    private readonly audio: V2AudioBridge;
 
-    private readonly battleRoot: Node;
-    private readonly artRoot: Node;
-    private readonly mapGraphics: Graphics;
-    private readonly battleGraphics: Graphics;
-    private readonly fxRoot: Node;
+    private controller!: V2BattleController;
+    private battleRoot!: Node;
+    private battlefieldView!: BattlefieldView;
+    private towerView!: V2TowerView;
+    private enemyView!: EnemyView;
+    private projectileView!: ProjectileView;
+    private effectView!: EffectView;
 
-    private waveLabel: ReturnType<typeof createLabel> | null = null;
-    private lifeLabel: ReturnType<typeof createLabel> | null = null;
-    private killLabel: ReturnType<typeof createLabel> | null = null;
-    private energyLabel: ReturnType<typeof createLabel> | null = null;
-    private goldLabel: ReturnType<typeof createLabel> | null = null;
-    private bossLabel: ReturnType<typeof createLabel> | null = null;
-    private messageLabel: ReturnType<typeof createLabel> | null = null;
-    private mergeLabel: ReturnType<typeof createLabel> | null = null;
+    private hud!: V2BattleHUD;
+    private recruitPanel!: RecruitPanel;
+    private inventoryPanel!: InventoryPanel;
+    private mergePreview!: MergePreview;
+    private pausePanel!: PausePanel;
+    private resultPanel!: ResultPanel;
+    private slotViews: TowerSlotView[] = [];
+    private startButton!: V2Button;
+    private pauseButton!: V2Button;
+    private backButton!: V2Button;
+    private messageLabel!: ReturnType<typeof createLabel>;
 
-    private readonly slotButtons: Array<{ slotId: string; button: UIButton }> = [];
-    private readonly offerButtons: UIButton[] = [];
-    private refreshButton: UIButton | null = null;
-    private confirmButton: UIButton | null = null;
-    private cancelMergeButton: UIButton | null = null;
-    private startButton: UIButton | null = null;
-    private pauseButton: UIButton | null = null;
-    private backButton: UIButton | null = null;
-
-    private pauseOverlay: Node | null = null;
-    private resumeButton: UIButton | null = null;
-
-    private resultPanel: Node | null = null;
-    private resultLabel: ReturnType<typeof createLabel> | null = null;
-    private resultBackButton: UIButton | null = null;
-
-    private readonly towerArt = new Map<string, Node>();
-    private readonly enemyArt = new Map<number, Node>();
-    private effects: ActiveEffect[] = [];
-    private readonly fillState = new WeakMap<Node, string>();
     private destroyed = false;
+    private lastState: string = '';
+    private lastWaveIndex = 0;
+    private lastBossAlive = false;
     private lastResultKey = '';
+    private lastKills = 0;
 
     constructor(parent: Node, deps?: V2BattleViewDeps) {
         this.runtime = deps?.runtime ?? V2AppRuntime.getInstance();
@@ -113,33 +106,18 @@ export class V2BattleView {
             deps?.seed,
         );
         this.levelId = deps?.levelId ?? this.resolveLevelId();
+        this.seed = deps?.seed;
 
         this.root = createUINode('V2BattleRoot', parent, W, H, 0, 0);
         this.root.getComponent(UITransform)?.setContentSize(W, H);
 
         this.drawBackground();
+        this.audio = new V2AudioBridge(this.root);
+        this.applyAudioSettings();
 
-        this.battleRoot = createUINode('BattleRoot', this.root, W, H, BATTLE_X, BATTLE_Y);
-        this.battleRoot.setScale(BATTLE_SCALE, BATTLE_SCALE, 1);
-        this.mapGraphics = createGraphicsNode('MapGraphics', this.battleRoot, W, H, 0, 0);
-        this.drawMap();
-        this.artRoot = createUINode('BattleArt', this.battleRoot, W, H, 0, 0);
-        this.fxRoot = createUINode('BattleFx', this.battleRoot, W, H, 0, 0);
-        this.battleGraphics = createGraphicsNode('BattleGraphics', this.battleRoot, W, H, 0, 0);
-
-        this.buildTopHud();
-        this.buildSlotButtons();
-        this.buildRightPanel();
-        this.buildBottomBar();
-        this.buildPauseOverlay();
-        this.buildResultPanel();
-
-        this.controller = new V2BattleController({
-            levelId: this.levelId,
-            progression: this.runtime.progression,
-            save: this.runtime.save,
-            seed: deps?.seed,
-        });
+        this.buildBattleLayer();
+        this.buildUi();
+        this.createController();
         this.refresh(0);
     }
 
@@ -150,6 +128,11 @@ export class V2BattleView {
             return cfg.levelId;
         }
         return 'level-01';
+    }
+
+    private applyAudioSettings(): void {
+        const settings = this.runtime.save.getData().settings;
+        this.audio.applySaveSettings(settings);
     }
 
     start(): void {
@@ -164,13 +147,16 @@ export class V2BattleView {
         return this.runtime;
     }
 
+    getAudio(): V2AudioBridge {
+        return this.audio;
+    }
+
     update(dtSec: number): void {
         if (this.destroyed) {
             return;
         }
-        // 帧推进（视图 update 被 Bootstrap 每帧调用）
         this.controller.update(dtSec);
-        this.syncVisuals(dtSec);
+        this.refresh(dtSec);
     }
 
     destroy(): void {
@@ -179,14 +165,15 @@ export class V2BattleView {
         }
         this.destroyed = true;
         this.controller.destroy();
-        this.clearArt();
+        this.cleanupViews();
+        this.audio.destroy();
         if (this.root && this.root.isValid !== false) {
             this.root.destroy();
         }
     }
 
     // ------------------------------------------------------------------
-    // 背景 / 地图
+    // 构建
     // ------------------------------------------------------------------
 
     private drawBackground(): void {
@@ -194,7 +181,7 @@ export class V2BattleView {
         bg.fillColor = new Color(8, 18, 40, 255);
         bg.rect(-W / 2, -H / 2, W, H);
         bg.fill();
-        bg.strokeColor = new Color(40, 90, 150, 60);
+        bg.strokeColor = new Color(40, 90, 150, 55);
         bg.lineWidth = 1;
         for (let x = -W / 2; x <= W / 2; x += 60) {
             bg.moveTo(x, -H / 2);
@@ -207,568 +194,347 @@ export class V2BattleView {
         bg.stroke();
     }
 
-    private drawMap(): void {
-        const g = this.mapGraphics;
-        g.clear();
-        const path = DEFAULT_BATTLEFIELD.enemyPath;
-        g.lineWidth = 58;
-        g.strokeColor = toColor('#2a3548');
-        g.moveTo(path[0].x, path[0].y);
-        for (let i = 1; i < path.length; i += 1) {
-            g.lineTo(path[i].x, path[i].y);
-        }
-        g.stroke();
-        g.lineWidth = 4;
-        g.strokeColor = toColor('#64748b');
-        g.moveTo(path[0].x, path[0].y);
-        for (let i = 1; i < path.length; i += 1) {
-            g.lineTo(path[i].x, path[i].y);
-        }
-        g.stroke();
-        const start = path[0];
-        const end = path[path.length - 1];
-        g.fillColor = toColor('#22c55e');
-        g.circle(start.x, start.y, 18);
-        g.fill();
-        g.fillColor = toColor('#ef4444');
-        g.circle(end.x, end.y, 18);
-        g.fill();
-        for (const slot of V2_BATTLE_SLOT_POSITIONS) {
-            g.fillColor = toColor('#1f2937', 210);
-            g.circle(slot.x, slot.y, 42);
-            g.fill();
-            g.strokeColor = toColor('#64748b', 180);
-            g.lineWidth = 3;
-            g.circle(slot.x, slot.y, 42);
-            g.stroke();
-        }
+    private buildBattleLayer(): void {
+        this.battleRoot = createUINode('BattleRoot', this.root, W, H, BATTLE_X, BATTLE_Y);
+        this.battleRoot.setScale(BATTLE_SCALE, BATTLE_SCALE, 1);
+        this.battlefieldView = new BattlefieldView(this.battleRoot);
+        this.towerView = new V2TowerView(this.battleRoot, {
+            onFired: (slot, x, y) => {
+                this.audio.playEvent('tower_fire', 0.5);
+                this.effectView?.spawn('hit', x + 24, y + 6, { radius: 10 });
+                void slot;
+            },
+        });
+        this.enemyView = new EnemyView(this.battleRoot);
+        this.projectileView = new ProjectileView(this.battleRoot);
+        this.effectView = new EffectView(this.battleRoot);
     }
 
-    // ------------------------------------------------------------------
-    // HUD / 面板构建
-    // ------------------------------------------------------------------
+    private buildUi(): void {
+        this.hud = new V2BattleHUD(this.root);
 
-    private buildTopHud(): void {
-        const panel = createGraphicsNode('TopHudPanel', this.root, 920, 48, 0, 296);
-        drawPanel(panel, 920, 48, '#111827', '#334155', 12, 2, 235);
-
-        this.waveLabel = createLabel('V2BattleWave', this.root, '波次 0/8', 19, '#e5e7eb', 150, 28, -385, 296, true);
-        this.lifeLabel = createLabel('V2BattleLife', this.root, '生命 5/5', 19, '#fca5a5', 130, 28, -235, 296, true);
-        this.killLabel = createLabel('V2BattleKill', this.root, '击杀 0 漏怪 0', 17, '#bbf7d0', 180, 28, -80, 296, true);
-        this.energyLabel = createLabel('V2BattleEnergy', this.root, '能量 120', 19, '#fde68a', 130, 28, 75, 296, true);
-        this.goldLabel = createLabel('V2BattleGold', this.root, '金币 0', 19, '#FFD54F', 130, 28, 210, 296, true);
-        this.bossLabel = createLabel('V2BattleBoss', this.root, '', 18, '#f87171', 180, 28, 370, 296, true);
-    }
-
-    private buildSlotButtons(): void {
+        // 槽位
         for (const position of V2_BATTLE_SLOT_POSITIONS) {
             const screen = this.worldToScreen(position.x, position.y);
-            const button = createButton(
-                `V2BattleSlot_${position.slotId}`,
-                this.root,
-                '空部署位',
-                {
-                    width: 110,
-                    height: 76,
-                    fill: '#1f2937',
-                    border: '#475569',
-                    fontSize: 14,
-                    radius: 12,
-                },
-                () => this.controller.handleSlotClick(position.slotId),
-                screen.x,
-                screen.y,
+            this.slotViews.push(
+                new TowerSlotView({
+                    slotId: position.slotId,
+                    parent: this.root,
+                    x: screen.x,
+                    y: screen.y,
+                    onClick: (slotId) => this.onSlotClick(slotId),
+                    onSound: (event) => this.audio.playEvent(event),
+                }),
             );
-            this.slotButtons.push({ slotId: position.slotId, button });
-        }
-    }
-
-    private buildRightPanel(): void {
-        const panel = createGraphicsNode('RightPanel', this.root, 250, 520, 348, -8);
-        drawPanel(panel, 250, 520, '#111827', '#334155', 16, 2, 242);
-
-        createLabel('V2RecruitTitle', this.root, '招募选项', 16, '#93c5fd', 110, 24, 298, 240, true);
-        this.refreshButton = createButton(
-            'V2RefreshOffers',
-            this.root,
-            '刷新',
-            { width: 84, height: 26, fill: '#1e3a8a', border: '#3b82f6', fontSize: 12, radius: 8 },
-            () => this.controller.generateOffers(),
-            428,
-            240,
-        );
-
-        for (let i = 0; i < 3; i += 1) {
-            const button = createButton(
-                `V2Offer_${i}`,
-                this.root,
-                '等待招募',
-                { width: 212, height: 40, fill: '#1e3a8a', border: '#3b82f6', fontSize: 15, radius: 9 },
-                () => this.controller.chooseOffer(i),
-                348,
-                198 - i * 48,
-            );
-            this.offerButtons.push(button);
         }
 
-        this.mergeLabel = createLabel('V2MergeInfo', this.root, '', 13, '#cbd5e1', 216, 70, 348, 76);
-        this.confirmButton = createButton(
-            'V2ConfirmMerge',
-            this.root,
-            '确认合成',
-            { width: 102, height: 34, fill: '#166534', border: '#22c55e', fontSize: 14, radius: 9 },
-            () => this.controller.confirmMerge(),
-            294,
-            18,
-        );
-        this.cancelMergeButton = createButton(
-            'V2CancelMerge',
-            this.root,
-            '取消',
-            { width: 102, height: 34, fill: '#374151', border: '#6b7280', fontSize: 14, radius: 9 },
-            () => this.controller.cancelMerge(),
-            402,
-            18,
-        );
+        // 右侧面板组
+        this.recruitPanel = new RecruitPanel(this.root, {
+            onRefresh: () => this.onRefreshOffers(),
+            onChooseOffer: (index) => this.onChooseOffer(index),
+            onSound: (event) => this.audio.playEvent(event),
+        });
+        this.mergePreview = new MergePreview(this.root, {
+            onConfirm: () => this.onConfirmMerge(),
+            onCancel: () => this.onCancelMerge(),
+            onSound: (event) => this.audio.playEvent(event),
+        });
+        this.inventoryPanel = new InventoryPanel(this.root);
 
-        this.startButton = createButton(
-            'V2StartWave',
-            this.root,
-            '开始第一波',
-            { width: 212, height: 42, fill: '#1d4ed8', border: '#60a5fa', fontSize: 17, radius: 10 },
-            () => this.controller.startNextWave(),
-            348,
-            -44,
-        );
+        this.startButton = new V2Button({
+            name: 'V2StartWave',
+            parent: this.root,
+            text: '开始第一波',
+            style: { width: 220, height: 40, fill: '#1d4ed8', border: '#60a5fa', fontSize: 17, radius: 10 },
+            onClick: () => this.onStartNextWave(),
+            x: 348,
+            y: -76,
+            onSound: (event) => this.audio.playEvent(event),
+        });
 
-        this.messageLabel = createLabel('V2BattleMessage', this.root, '', 13, '#fde68a', 220, 76, 348, -112);
+        this.messageLabel = createLabel('V2BattleMessage', this.root, '', 13, '#fde68a', 236, 46, 348, -126);
 
-        this.pauseButton = createButton(
-            'V2PauseButton',
-            this.root,
-            '暂停',
-            { width: 102, height: 34, fill: '#7c3aed', border: '#c4b5fd', fontSize: 14, radius: 9 },
-            () => {
-                this.controller.pause();
-            },
-            294,
-            -196,
-        );
-        this.backButton = createButton(
-            'V2BattleBackButton',
-            this.root,
-            '返回关卡',
-            { width: 102, height: 34, fill: '#2B6CB0', border: '#7FC4FF', fontSize: 14, radius: 9 },
-            () => this.goToLevelSelect(),
-            402,
-            -196,
-        );
+        this.pauseButton = new V2Button({
+            name: 'V2PauseButton',
+            parent: this.root,
+            text: '暂停',
+            style: { width: 102, height: 32, fill: '#7c3aed', border: '#c4b5fd', fontSize: 14, radius: 9 },
+            onClick: () => this.onPause(),
+            x: 294,
+            y: -278,
+            onSound: (event) => this.audio.playEvent(event),
+        });
+        this.backButton = new V2Button({
+            name: 'V2BattleBackButton',
+            parent: this.root,
+            text: '返回关卡',
+            style: { width: 102, height: 32, fill: '#2B6CB0', border: '#7FC4FF', fontSize: 14, radius: 9 },
+            onClick: () => this.goToLevelSelect(),
+            x: 402,
+            y: -278,
+            onSound: (event) => this.audio.playEvent(event),
+        });
+
+        createLabel('V2BattleHint', this.root, '点击槽位部署/选择炮塔：同类型同级可合成；炮塔自动攻击射程内敌人', 13, '#94a3b8', 560, 22, -122, -300);
+
+        this.pausePanel = new PausePanel(this.root, {
+            onResume: () => this.onResume(),
+            onRestart: () => this.restartBattle(),
+            onExit: () => this.goToLevelSelect(),
+            onToggleMute: (muted) => this.onToggleMute(muted),
+            onSound: (event) => this.audio.playEvent(event),
+        });
+        this.pausePanel.setMuted(this.audio.isMuted());
+
+        this.resultPanel = new ResultPanel(this.root, {
+            onBackToLevelSelect: () => this.goToLevelSelect(),
+            onSound: (event) => this.audio.playEvent(event),
+        });
     }
 
-    private buildBottomBar(): void {
-        createLabel('V2BattleHint', this.root, '选择敌人路径上的炮塔：同类型同级可合成；炮塔自动攻击射程内敌人', 13, '#94a3b8', 600, 22, -122, -296);
+    private createController(): void {
+        this.controller = new V2BattleController({
+            levelId: this.levelId,
+            progression: this.runtime.progression,
+            save: this.runtime.save,
+            seed: this.seed,
+        });
+        this.lastState = '';
+        this.lastWaveIndex = 0;
+        this.lastBossAlive = false;
+        this.lastResultKey = '';
+        this.lastKills = 0;
     }
 
-    private buildPauseOverlay(): void {
-        const overlay = createUINode('V2PauseOverlay', this.root, W, H, 0, 0);
-        const dim = overlay.addComponent(Graphics);
-        dim.fillColor = new Color(2, 6, 18, 200);
-        dim.rect(-W / 2, -H / 2, W, H);
-        dim.fill();
-        createLabel('V2PauseTitle', overlay, '已暂停', 42, '#E6F4FF', 400, 56, 0, 90, true);
-        createLabel('V2PauseHint', overlay, '暂停期间波次与战斗不会推进', 18, '#9FD8FF', 460, 28, 0, 38, false);
-        this.resumeButton = createButton(
-            'V2ResumeButton',
-            overlay,
-            '继续战斗',
-            { width: 240, height: 56, fill: '#2F80ED', fillPressed: '#4A9BFF', border: '#8CCBFF', fontSize: 24 },
-            () => {
-                this.controller.resume();
-            },
-            0,
-            -40,
-        );
-        const exit = createButton(
-            'V2PauseExitButton',
-            overlay,
-            '返回关卡选择',
-            { width: 240, height: 50, fill: '#4A5568', fillPressed: '#5F6B7D', border: '#A0AEC0', fontSize: 20 },
-            () => this.goToLevelSelect(),
-            0,
-            -112,
-        );
-        void exit;
-        overlay.active = false;
-        this.pauseOverlay = overlay;
-    }
-
-    private buildResultPanel(): void {
-        const panel = createUINode('V2ResultPanel', this.root, 460, 300, 0, 10);
-        const bg = panel.addComponent(Graphics);
-        drawPanel(bg, 460, 300, '#0f172a', '#60a5fa', 22, 3, 250);
-        createLabel('V2ResultTitle', panel, '战斗结算', 18, '#93c5fd', 200, 26, 0, 118, true);
-        this.resultLabel = createLabel('V2ResultLabel', panel, '', 22, '#ffffff', 420, 130, 0, 24, true);
-        this.resultBackButton = createButton(
-            'V2ResultBackButton',
-            panel,
-            '返回关卡选择',
-            { width: 240, height: 52, fill: '#2F80ED', fillPressed: '#4A9BFF', border: '#8CCBFF', fontSize: 22 },
-            () => this.goToLevelSelect(),
-            0,
-            -100,
-        );
-        panel.active = false;
-        this.resultPanel = panel;
+    private cleanupViews(): void {
+        this.towerView?.destroy();
+        this.enemyView?.destroy();
+        this.projectileView?.destroy();
+        this.effectView?.destroy();
+        this.battlefieldView?.destroy();
+        this.hud?.destroy();
+        this.recruitPanel?.destroy();
+        this.inventoryPanel?.destroy();
+        this.mergePreview?.destroy();
+        this.pausePanel?.destroy();
+        this.resultPanel?.destroy();
+        for (const slot of this.slotViews) {
+            slot.destroy();
+        }
+        this.slotViews = [];
     }
 
     // ------------------------------------------------------------------
     // 每帧刷新
     // ------------------------------------------------------------------
 
-    private syncVisuals(dtSec: number): void {
-        const snapshot = this.controller.getSnapshot();
-        this.updateHud(snapshot);
-        this.updateSlots(snapshot);
-        this.updateOffers(snapshot);
-        this.updateActions(snapshot);
-        this.updatePause(snapshot);
-        this.updateResult(snapshot);
-        this.updateArt(snapshot);
-        this.updateEffects(dtSec);
-        this.drawBattle(snapshot);
-    }
+    private refresh(dtSec: number): void {
+        const s = this.controller.getSnapshot();
+        this.hud.update(s);
+        for (const slotView of this.slotViews) {
+            const slot = s.slots.find((x) => x.slotId === slotView.slotId);
+            slotView.update(slot, s.pendingDeploymentUid !== null);
+        }
+        this.recruitPanel.update(s);
+        this.inventoryPanel.update(s);
+        this.mergePreview.update(s);
+        this.pausePanel.update(s.paused, s.canResume);
+        this.updateTopButtons(s);
+        if (this.messageLabel && this.messageLabel.string !== s.message) {
+            this.messageLabel.string = s.message;
+        }
 
-    private updateHud(s: V2BattleSnapshot): void {
-        const set = (label: ReturnType<typeof createLabel> | null, text: string): void => {
-            if (label && label.string !== text) {
-                label.string = text;
-            }
-        };
-        set(this.waveLabel, `波次 ${s.waveIndex}/${s.waveCount}${s.isBossWave ? ' · BOSS' : ''}`);
-        set(this.lifeLabel, `生命 ${s.lives}/${s.maxLives}`);
-        set(this.killLabel, `击杀 ${s.kills} 漏怪 ${s.leaks}`);
-        set(this.energyLabel, `能量 ${s.energy}`);
-        set(this.goldLabel, `金币 ${s.battleGold}`);
-        set(this.bossLabel, s.isBossAlive ? 'BOSS 出现！' : s.isBossWave && s.waveIndex > 0 && !s.isBossAlive ? 'BOSS 已击败' : '');
-        set(this.messageLabel, s.message);
-    }
+        // 战斗表现层
+        const paused = s.paused;
+        const adapter = this.controller.getAdapter();
+        const render = adapter.getRenderState();
+        this.enemyView.update(render.enemies, paused ? 0 : dtSec);
+        this.projectileView.update(render.bullets);
+        const volleyCounts = new Map<string, number>();
+        for (const rt of adapter.sim.getV2TowerRuntimes()) {
+            volleyCounts.set(rt.towerId, rt.volleyCount);
+        }
+        this.towerView.update(s.slots, volleyCounts, paused ? 0 : dtSec);
 
-    private updateSlots(s: V2BattleSnapshot): void {
-        for (const item of this.slotButtons) {
-            const slot = s.slots.find((c) => c.slotId === item.slotId);
-            if (!slot) {
-                continue;
-            }
-            let text: string;
-            let fill = '#1f2937';
-            let border = '#475569';
-            if (!slot.occupied) {
-                text = s.pendingDeploymentUid ? '空位\n点击部署' : '空部署位';
-                fill = s.pendingDeploymentUid ? '#14532d' : '#1f2937';
-                border = s.pendingDeploymentUid ? '#22c55e' : '#475569';
-            } else {
-                const typeName = slot.typeId ? towerDisplayName(slot.typeId) : '炮塔';
-                const status = slot.hasTarget ? '攻击中' : '搜索目标';
-                text = `${typeName} Lv${slot.level ?? 1}\n${status}${slot.mergeable ? '\n可合成' : ''}`;
-                if (slot.selected) {
-                    fill = '#1e40af';
-                    border = '#60a5fa';
-                } else if (slot.mergeable) {
-                    fill = '#14532d';
-                    border = '#22c55e';
-                } else {
-                    fill = '#374151';
-                    border = '#6b7280';
-                }
-            }
-            if (item.button.label.string !== text) {
-                item.button.setText(text);
-            }
-            this.setButtonFill(item.button, fill, border);
+        // 事件驱动：特效 + 音效
+        this.processBattleFx(paused ? 0 : dtSec, s);
+        this.processStateTransitions(s);
+
+        // 结算面板
+        const panelState = this.resultPanel.update(s.result);
+        if (panelState.becameVisible && this.lastResultKey !== `${s.result?.levelId}:${s.result?.victory}`) {
+            this.lastResultKey = `${s.result?.levelId}:${s.result?.victory}`;
+            const victory = panelState.victory;
+            this.audio.playEvent(victory ? 'victory' : 'defeat');
+            this.effectView.spawn(victory ? 'victory' : 'defeat', 0, 0);
         }
     }
 
-    private updateOffers(s: V2BattleSnapshot): void {
-        for (let i = 0; i < this.offerButtons.length; i += 1) {
-            const button = this.offerButtons[i];
-            const offer = s.offers[i];
-            if (offer) {
-                button.setText(`${towerDisplayName(offer.typeId)}  ${offer.cost}能量`);
-                const enabled = s.canRecruit && s.energy >= offer.cost;
-                this.setButtonEnabled(button, enabled);
-                this.setButtonFill(button, enabled ? '#1e3a8a' : '#374151', enabled ? '#3b82f6' : '#4b5563');
-            } else {
-                button.setText(s.pendingDeploymentUid ? '待部署' : s.canRefreshOffers ? '点击刷新' : '无选项');
-                this.setButtonEnabled(button, false);
-                this.setButtonFill(button, '#1f2937', '#374151');
-            }
-        }
-        if (this.refreshButton) {
-            const can = s.canRefreshOffers;
-            this.setButtonEnabled(this.refreshButton, can);
-            this.setButtonFill(this.refreshButton, can ? '#1e3a8a' : '#374151', can ? '#3b82f6' : '#4b5563');
-            const text = (() => {
-                switch (s.refreshBlockReason) {
-                    case 'has-offers': return '已有选项';
-                    case 'pending-deployment': return '先部署';
-                    case 'slots-full': return '部署位满';
-                    case 'insufficient-energy': return '能量不足';
-                    case 'ended': return '本局结束';
-                    default: return '刷新选项';
-                }
-            })();
-            if (this.refreshButton.label.string !== text) {
-                this.refreshButton.setText(text);
-            }
-        }
+    private updateTopButtons(s: V2BattleSnapshot): void {
+        this.startButton.setText(s.nextWaveLabel);
+        const canStart = s.canStartNextWave;
+        this.startButton.setEnabled(canStart);
+        this.startButton.setFill(canStart ? '#1d4ed8' : '#374151', canStart ? '#60a5fa' : '#4b5563');
+
+        const canPause = s.state === V2BattleState.RUNNING && !s.paused;
+        this.pauseButton.setEnabled(canPause);
+        this.pauseButton.setFill(canPause ? '#7c3aed' : '#374151', canPause ? '#c4b5fd' : '#4b5563');
+
+        // 结算后隐藏/禁用操作按钮，避免误触
+        const ended = s.result !== null;
+        this.startButton.setVisible(!ended);
+        this.recruitPanel.setVisible(!ended);
+        this.mergePreview.setVisible(!ended);
+        this.pauseButton.setVisible(!ended);
     }
 
-    private updateActions(s: V2BattleSnapshot): void {
-        const mergeVisible = s.mergeConfirm !== null;
-        if (this.confirmButton) {
-            this.confirmButton.node.active = mergeVisible;
-            if (s.mergeConfirm) {
-                this.setButtonEnabled(this.confirmButton, s.canConfirmMerge);
-                this.setButtonFill(
-                    this.confirmButton,
-                    s.canConfirmMerge ? '#166534' : '#374151',
-                    s.canConfirmMerge ? '#22c55e' : '#4b5563',
-                );
-            }
-        }
-        if (this.cancelMergeButton) {
-            this.cancelMergeButton.node.active = mergeVisible;
-        }
-        if (this.mergeLabel) {
-            const text = s.mergeConfirm
-                ? `合成确认\n${towerDisplayName(s.mergeConfirm.typeId)} Lv${s.mergeConfirm.fromLevel} → Lv${s.mergeConfirm.toLevel}\n费用 ${s.mergeConfirm.cost}，释放一个槽位`
-                : s.pendingDeploymentUid
-                  ? '请点击高亮空槽完成部署。'
-                  : '选择两个同类型、同等级炮塔进行合成。';
-            if (this.mergeLabel.string !== text) {
-                this.mergeLabel.string = text;
-            }
-        }
-        if (this.startButton) {
-            if (this.startButton.label.string !== s.nextWaveLabel) {
-                this.startButton.setText(s.nextWaveLabel);
-            }
-            const canStart = s.canStartNextWave;
-            this.setButtonEnabled(this.startButton, canStart);
-            this.setButtonFill(this.startButton, canStart ? '#1d4ed8' : '#374151', canStart ? '#60a5fa' : '#4b5563');
-        }
-        if (this.pauseButton) {
-            const canPause = s.state === V2BattleState.RUNNING && !s.paused;
-            this.setButtonEnabled(this.pauseButton, canPause);
-        }
-    }
-
-    private updatePause(s: V2BattleSnapshot): void {
-        if (this.pauseOverlay) {
-            this.pauseOverlay.active = s.paused;
-        }
-        if (this.resumeButton) {
-            this.setButtonEnabled(this.resumeButton, s.canResume);
-        }
-    }
-
-    private updateResult(s: V2BattleSnapshot): void {
-        const ended = s.result !== null && (s.state === V2BattleState.SETTLEMENT || s.state === V2BattleState.VICTORY || s.state === V2BattleState.DEFEAT);
-        if (this.resultPanel) {
-            this.resultPanel.active = ended;
-        }
-        if (ended && s.result && this.resultLabel) {
-            const key = `${s.result.levelId}:${s.result.victory}:${s.result.stars}:${s.result.kills}:${s.result.rewardCoins}:${s.result.saved}:${s.result.saveError ?? ''}`;
-            if (key !== this.lastResultKey) {
-                this.lastResultKey = key;
-                const lines = [
-                    formatBattleResultSummary(s.result),
-                    `击杀 ${s.result.kills} · 耗时 ${s.result.durationSec.toFixed(1)}s${s.result.bossDefeated ? ' · Boss 已击败' : ''}`,
-                ];
-                if (s.result.victory) {
-                    lines.push(s.result.saved
-                        ? `获得金币 +${s.result.rewardCoins}${s.result.firstClearRewardGranted ? '（含首通奖励）' : ''}`
-                        : `奖励保存失败${s.result.saveError ? `（${s.result.saveError}）` : ''}`);
-                } else {
-                    lines.push('失败不发放通关奖励');
-                }
-                this.resultLabel.string = lines.join('\n');
-            }
-            if (this.resultBackButton && s.result.saved === false) {
-                // 存档失败仍允许返回，但按钮文案提示
-                this.resultBackButton.setText('返回关卡选择');
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // 美术与绘制
-    // ------------------------------------------------------------------
-
-    private updateArt(_s: V2BattleSnapshot): void {
-        const currentTowers = new Set<string>();
-        for (const slot of this.controller.getSnapshot().slots) {
-            if (!slot.uid || !slot.typeId) {
-                continue;
-            }
-            currentTowers.add(slot.uid);
-            const position = this.worldToScreen(slot.x, slot.y);
-            let node: Node | null = this.towerArt.get(slot.uid) ?? null;
-            if (!node) {
-                const tint = slot.typeId === 'rapid' ? new Color(134, 239, 172, 255) : new Color(253, 186, 116, 255);
-                const sprite = addArtSprite(this.artRoot, `V2TowerArt-${slot.uid}`, 'towers/tower_basic', {
-                    width: 54,
-                    height: 54,
-                    x: position.x,
-                    y: position.y,
-                    tint,
-                });
-                node = sprite?.node ?? null;
-                if (node) {
-                    this.towerArt.set(slot.uid, node);
-                }
-            }
-            if (node) {
-                node.setPosition(position.x, position.y, 0);
-                const scale = 1 + 0.1 * ((slot.level ?? 1) - 1);
-                node.setScale(scale, scale, 1);
-            }
-        }
-        for (const [uid, node] of this.towerArt) {
-            if (!currentTowers.has(uid)) {
-                node.removeFromParent();
-                node.destroy();
-                this.towerArt.delete(uid);
-            }
-        }
-
-        const render = this.controller.getAdapter().getRenderState();
-        const currentEnemies = new Set<number>();
-        for (const enemy of render.enemies) {
-            currentEnemies.add(enemy.id);
-            const path = this.enemyArtPath(enemy.type);
-            let node: Node | null = this.enemyArt.get(enemy.id) ?? null;
-            if (!node) {
-                const sprite = addArtSprite(this.artRoot, `V2EnemyArt-${enemy.id}`, path, {
-                    width: enemy.radius * 2.2,
-                    height: enemy.radius * 2.2,
-                    x: enemy.x,
-                    y: enemy.y,
-                });
-                node = sprite?.node ?? null;
-                if (node) {
-                    this.enemyArt.set(enemy.id, node);
-                }
-            }
-            if (node) {
-                node.setPosition(enemy.x, enemy.y, 0);
-            }
-        }
-        for (const [id, node] of this.enemyArt) {
-            if (!currentEnemies.has(id)) {
-                node.removeFromParent();
-                node.destroy();
-                this.enemyArt.delete(id);
-            }
-        }
-    }
-
-    private enemyArtPath(type: string): string {
-        if (type === 'fast') {
-            return 'enemies/enemy_fast_purple';
-        }
-        if (type === 'tank') {
-            return 'enemies/enemy_tank_blue';
-        }
-        if (type === 'boss') {
-            return 'enemies/enemy_boss_red';
-        }
-        return 'enemies/enemy_normal_green';
-    }
-
-    private updateEffects(dt: number): void {
+    private processBattleFx(dtSec: number, s: V2BattleSnapshot): void {
         const fx = this.controller.getAdapter().drainFx();
         for (const item of fx) {
-            if (item.kind === 'hit') {
-                this.effects.push({ x: item.x, y: item.y, age: 0, life: 0.18, radius: item.isCrit ? 22 : 14, kind: item.kind });
-            } else if (item.kind === 'explosion') {
-                this.effects.push({ x: item.x, y: item.y, age: 0, life: 0.32, radius: item.radius, kind: item.kind });
-            } else if (item.kind === 'enemyDeath') {
-                this.effects.push({ x: item.x, y: item.y, age: 0, life: 0.24, radius: 20, kind: item.kind });
+            switch (item.kind) {
+                case 'hit':
+                    this.effectView.spawn('hit', item.x, item.y, { radius: item.isCrit ? 18 : 12 });
+                    this.audio.playEvent(item.isCrit ? 'crit' : 'hit', 0.6);
+                    break;
+                case 'explosion':
+                    this.effectView.spawn('explosion', item.x, item.y, { radius: Math.max(40, item.radius) });
+                    this.audio.playEvent('explode', 0.7);
+                    break;
+                case 'enemyDeath':
+                    this.effectView.spawn('enemyDeath', item.x, item.y);
+                    this.audio.playEvent('enemy_die', 0.7);
+                    break;
+                case 'enemyReachEnd':
+                    this.effectView.spawn('enemyReachEnd', item.x, item.y);
+                    this.audio.playEvent('leak', 0.9);
+                    break;
+                case 'split':
+                case 'chain':
+                case 'reflect':
+                    // v2 正式模式不使用旧技能特效
+                    break;
+                default:
+                    break;
             }
         }
-        for (const effect of this.effects) {
-            effect.age += dt;
+        // 击杀额外提示：击杀数增加时不做额外音效（enemyDeath 已覆盖）
+        if (s.kills > this.lastKills) {
+            this.lastKills = s.kills;
         }
-        this.effects = this.effects.filter((effect) => effect.age < effect.life);
+        this.effectView.update(dtSec, s.paused);
     }
 
-    private drawBattle(snapshot: V2BattleSnapshot): void {
-        const g = this.battleGraphics;
-        g.clear();
-        const render = this.controller.getAdapter().getRenderState();
-
-        for (const enemy of render.enemies) {
-            const ratio = Math.max(0, Math.min(1, enemy.hp / enemy.maxHp));
-            const width = Math.max(34, enemy.radius * 2);
-            const y = enemy.y + enemy.radius + 9;
-            g.fillColor = toColor('#111827', 220);
-            g.roundRect(enemy.x - width / 2, y, width, 5, 2);
-            g.fill();
-            g.fillColor = ratio > 0.45 ? toColor('#22c55e') : toColor('#ef4444');
-            g.roundRect(enemy.x - width / 2, y, width * ratio, 5, 2);
-            g.fill();
-            if (enemy.type === 'boss') {
-                g.strokeColor = toColor('#fbbf24');
-                g.lineWidth = 4;
-                g.circle(enemy.x, enemy.y, enemy.radius + 6);
-                g.stroke();
-            }
+    private processStateTransitions(s: V2BattleSnapshot): void {
+        // Boss 出现
+        if (s.isBossAlive && !this.lastBossAlive) {
+            this.audio.playEvent('explode', 1);
+            this.effectView.spawn('bossSpawn', 430, 70);
         }
-
-        for (const bullet of render.bullets) {
-            g.fillColor = toColor('#fde68a');
-            g.circle(bullet.x, bullet.y, Math.max(3, bullet.radius));
-            g.fill();
+        // Boss 击败（isBossAlive 从 true → false 且处于第 8 波之后/结算）
+        if (!s.isBossAlive && this.lastBossAlive && (s.waveIndex >= s.waveCount || s.state === V2BattleState.SETTLEMENT)) {
+            this.audio.playEvent('explode', 1);
+            this.effectView.spawn('bossDeath', 200, -90);
         }
+        this.lastBossAlive = s.isBossAlive;
 
-        for (const effect of this.effects) {
-            const progress = effect.age / effect.life;
-            const radius = effect.radius * (0.4 + progress * 0.8);
-            g.strokeColor = effect.kind === 'explosion' ? toColor('#fb923c', 220) : toColor('#fef3c7', 220);
-            g.lineWidth = 3;
-            g.circle(effect.x, effect.y, radius);
-            g.stroke();
+        // 波次清空
+        if (s.state === V2BattleState.WAVE_CLEAR && this.lastState !== V2BattleState.WAVE_CLEAR) {
+            this.audio.playEvent('wave_clear', 0.6);
+            this.effectView.spawn('waveClear', 0, 70);
         }
+        // 结算前状态（胜利/失败）音效由 ResultPanel 首次显示触发，避免重复
+        this.lastState = s.state;
+        this.lastWaveIndex = s.waveIndex;
+    }
 
-        for (const slot of snapshot.slots) {
-            if (!slot.occupied) {
-                continue;
-            }
-            const selected = slot.selected;
-            const mergeable = slot.mergeable;
-            g.strokeColor = selected ? toColor('#60a5fa') : mergeable ? toColor('#22c55e') : toColor('#94a3b8', 120);
-            g.lineWidth = selected || mergeable ? 4 : 2;
-            g.circle(slot.x, slot.y, 48);
-            g.stroke();
+    // ------------------------------------------------------------------
+    // 交互回调（所有业务调用控制器）
+    // ------------------------------------------------------------------
+
+    private onRefreshOffers(): void {
+        this.controller.generateOffers();
+    }
+
+    private onChooseOffer(index: number): void {
+        const ok = this.controller.chooseOffer(index);
+        if (ok) {
+            this.audio.playEvent('recruit', 0.8);
         }
     }
 
-    private clearArt(): void {
-        for (const node of this.towerArt.values()) {
-            node.removeFromParent();
-            node.destroy();
+    private onSlotClick(slotId: string): void {
+        const before = this.controller.getSnapshot();
+        const wasPending = before.pendingDeploymentUid !== null;
+        this.controller.handleSlotClick(slotId);
+        const after = this.controller.getSnapshot();
+        if (wasPending && after.pendingDeploymentUid === null && after.deployedCount > before.deployedCount) {
+            // 部署成功已在点击前播放 deploy 音效，这里不重复
         }
-        for (const node of this.enemyArt.values()) {
-            node.removeFromParent();
-            node.destroy();
+    }
+
+    private onConfirmMerge(): void {
+        const beforeSlots = this.controller.getSnapshot().slots;
+        const ok = this.controller.confirmMerge();
+        if (ok) {
+            this.audio.playEvent('merge', 0.9);
+            const merged = beforeSlots.find((x) => x.selected) ?? beforeSlots.find((x) => x.occupied);
+            if (merged) {
+                this.effectView.spawn('merge', merged.x, merged.y, { radius: 60 });
+            }
         }
-        this.towerArt.clear();
-        this.enemyArt.clear();
-        this.effects = [];
-        if (this.fxRoot && this.fxRoot.isValid !== false) {
-            clearChildren(this.fxRoot);
+    }
+
+    private onCancelMerge(): void {
+        this.controller.cancelMerge();
+    }
+
+    private onStartNextWave(): void {
+        this.controller.startNextWave();
+    }
+
+    private onPause(): void {
+        if (this.controller.pause()) {
+            this.pausePanel.setMuted(this.audio.isMuted());
         }
+    }
+
+    private onResume(): void {
+        this.controller.resume();
+    }
+
+    private onToggleMute(muted: boolean): void {
+        this.audio.setMuted(muted);
+        const settings = this.runtime.save.getData().settings;
+        settings.muted = muted;
+        settings.sound = !muted;
+        this.runtime.save.save();
+    }
+
+    /** 重新开始：销毁旧控制器与战斗表现层，重建控制器与战场视图（不重复创建 UI 组件） */
+    private restartBattle(): void {
+        this.controller.destroy();
+        // 清理战场表现层节点并重建（炮塔/敌人/弹丸/特效）
+        this.towerView.destroy();
+        this.enemyView.destroy();
+        this.projectileView.destroy();
+        this.effectView.destroy();
+        const children = this.battleRoot.children.slice();
+        for (const child of children) {
+            child.removeFromParent();
+            child.destroy();
+        }
+        this.battlefieldView = new BattlefieldView(this.battleRoot);
+        this.towerView = new V2TowerView(this.battleRoot, {
+            onFired: (_slot, x, y) => {
+                this.audio.playEvent('tower_fire', 0.5);
+                this.effectView?.spawn('hit', x + 24, y + 6, { radius: 10 });
+            },
+        });
+        this.enemyView = new EnemyView(this.battleRoot);
+        this.projectileView = new ProjectileView(this.battleRoot);
+        this.effectView = new EffectView(this.battleRoot);
+        this.createController();
+        this.refresh(0);
     }
 
     // ------------------------------------------------------------------
@@ -777,27 +543,6 @@ export class V2BattleView {
 
     private worldToScreen(x: number, y: number): { x: number; y: number } {
         return { x: BATTLE_X + x * BATTLE_SCALE, y: BATTLE_Y + y * BATTLE_SCALE };
-    }
-
-    private setButtonEnabled(button: UIButton, enabled: boolean): void {
-        if (button.isEnabled() !== enabled) {
-            button.setEnabled(enabled);
-        }
-    }
-
-    private setButtonFill(button: UIButton, fill: string, border: string): void {
-        const current = this.fillState.get(button.node);
-        const key = `${fill}|${border}`;
-        if (current !== key) {
-            button.setFill(fill);
-            button.setBorder(border);
-            this.fillState.set(button.node, key);
-        }
-    }
-
-    private refresh(dtSec: number): void {
-        this.controller.update(dtSec);
-        this.syncVisuals(dtSec);
     }
 
     private goToLevelSelect(): void {
@@ -811,3 +556,7 @@ export class V2BattleView {
         });
     }
 }
+
+void drawPanel;
+void addArtSprite;
+void toColor;

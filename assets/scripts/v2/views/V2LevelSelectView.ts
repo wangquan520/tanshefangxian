@@ -58,6 +58,8 @@ export class V2LevelSelectView {
     private goldLabel: ReturnType<typeof createLabel> | null = null;
     private infoLabel: ReturnType<typeof createLabel> | null = null;
     private messageLabel: ReturnType<typeof createLabel> | null = null;
+    private diffLabel: ReturnType<typeof createLabel> | null = null;
+    private rewardLabel: ReturnType<typeof createLabel> | null = null;
     private startButton: UIButton | null = null;
 
     private selectedLevelId: string | null = null;
@@ -153,6 +155,8 @@ export class V2LevelSelectView {
     private buildBottomBar(): void {
         this.infoLabel = createLabel('V2LevelInfo', this.root, '', 20, '#CFE8FF', 860, 32, 0, -168, false);
         this.messageLabel = createLabel('V2LevelMessage', this.root, '', 20, '#FDE68A', 860, 30, 0, -202, false);
+        this.diffLabel = createLabel('V2LevelInfoDiff', this.root, '', 15, '#9FD8FF', 860, 22, 0, -230, false);
+        this.rewardLabel = createLabel('V2LevelInfoReward', this.root, '', 15, '#FFD54F', 860, 22, 0, -254, false);
 
         this.startButton = createButton(
             'V2LevelStartButton',
@@ -357,6 +361,13 @@ export class V2LevelSelectView {
                 if (this.infoLabel) {
                     this.infoLabel.string = `当前选择：第 ${selected.order} 关 · ${selected.name} · 历史最高 ${starsText(selected.stars)}`;
                 }
+                if (this.diffLabel) {
+                    const difficulty = selected.order <= 2 ? '普通' : selected.order <= 4 ? '困难' : '极难';
+                    this.diffLabel.string = `难度：${difficulty} · 主题：${selected.theme}`;
+                }
+                if (this.rewardLabel) {
+                    this.rewardLabel.string = selected.firstClearClaimed ? '首通奖励：已领取' : `首通奖励：${selected.firstClearReward} 金币`;
+                }
                 if (this.startButton) {
                     this.startButton.setEnabled(true);
                 }
@@ -376,6 +387,12 @@ export class V2LevelSelectView {
     private updateUnselectedInfo(): void {
         if (this.infoLabel) {
             this.infoLabel.string = '未选择关卡';
+        }
+        if (this.diffLabel) {
+            this.diffLabel.string = '请选择一个已解锁的关卡';
+        }
+        if (this.rewardLabel) {
+            this.rewardLabel.string = '';
         }
         if (this.startButton) {
             this.startButton.setEnabled(false);
