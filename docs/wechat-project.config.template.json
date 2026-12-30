@@ -1,0 +1,39 @@
+{
+  "_comment": "《弹射防线》微信小游戏 project.config.json 模板（仅作参考，不要直接放在仓库根目录使用）。Cocos Creator 3.x 构建为「微信小游戏」后会在 build/wechatgame/（或 dist/build/wechatgame/，取决于构建输出目录）下自动生成 project.config.json 与 game.json；发布时以该生成文件为准，本模板只列出需要核对/补充的字段。",
+  "appid": "touristappid",
+  "projectname": "tance-fangxian",
+  "compileType": "game",
+  "miniprogramRoot": "./",
+  "libVersion": "3.4.0",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true,
+    "newFeature": true,
+    "autoAudits": false,
+    "showShadowRootInWxmlPanel": false,
+    "scopeDataCheck": false,
+    "uglifyFileName": false,
+    "checkInvalidKey": true,
+    "checkSiteMap": true,
+    "uploadWithSourceMap": true,
+    "compileHotReLoad": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "condition": {
+    "game": {
+      "currentL": -1,
+      "list": []
+    }
+  },
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  }
+}

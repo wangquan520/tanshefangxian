@@ -1,0 +1,4258 @@
+
+> tance-fangxian@0.1.0 test
+> tsc -p tsconfig.test.json && node --test ".test-build/tests/**/*.test.js"
+
+TAP version 13
+# Subtest: 技能选择策略固定且随机流可复现
+ok 1 - 技能选择策略固定且随机流可复现
+  ---
+  duration_ms: 3.8509
+  type: 'test'
+  ...
+# Subtest: 路径段统计只读取当前存活敌人并按固定平局顺序选择
+ok 2 - 路径段统计只读取当前存活敌人并按固定平局顺序选择
+  ---
+  duration_ms: 0.6314
+  type: 'test'
+  ...
+# Subtest: 周期旋转控制器只在模拟时间到达间隔后记录角度变化
+ok 3 - 周期旋转控制器只在模拟时间到达间隔后记录角度变化
+  ---
+  duration_ms: 46.6294
+  type: 'test'
+  ...
+# Subtest: 战斗中槽位切换记录飞行子弹数并使用实验位置接口
+ok 4 - 战斗中槽位切换记录飞行子弹数并使用实验位置接口
+  ---
+  duration_ms: 1.6563
+  type: 'test'
+  ...
+# Subtest: countAliveSegments 对无敌人快照返回全零
+ok 5 - countAliveSegments 对无敌人快照返回全零
+  ---
+  duration_ms: 2.6276
+  type: 'test'
+  ...
+# Subtest: AudioManager 懒加载、失败记忆与预热
+    # Subtest: 首次 playSfx 只触发加载（返回 false 不播放）；加载完成后下一次播放成功；加载中不重复请求
+    ok 1 - 首次 playSfx 只触发加载（返回 false 不播放）；加载完成后下一次播放成功；加载中不重复请求
+      ---
+      duration_ms: 5.522
+      type: 'test'
+      ...
+    # Subtest: 加载失败（null）被记忆：之后不再重试（只尝试一次），playSfx 始终 no-op 返回 false
+    ok 2 - 加载失败（null）被记忆：之后不再重试（只尝试一次），playSfx 始终 no-op 返回 false
+      ---
+      duration_ms: 0.7897
+      type: 'test'
+      ...
+    # Subtest: 加载器同步抛错：记为失败不抛异常
+    ok 3 - 加载器同步抛错：记为失败不抛异常
+      ---
+      duration_ms: 1.2013
+      type: 'test'
+      ...
+    # Subtest: preloadAll：对全部 13 个音效各触发一次加载；重复调用不重复请求；未 init 时 no-op
+    ok 4 - preloadAll：对全部 13 个音效各触发一次加载；重复调用不重复请求；未 init 时 no-op
+      ---
+      duration_ms: 3.0403
+      type: 'test'
+      ...
+    # Subtest: setLoader 重置失败记忆，允许重新尝试此前失败的音效
+    ok 5 - setLoader 重置失败记忆，允许重新尝试此前失败的音效
+      ---
+      duration_ms: 0.8342
+      type: 'test'
+      ...
+    1..5
+ok 6 - AudioManager 懒加载、失败记忆与预热
+  ---
+  duration_ms: 14.4185
+  type: 'suite'
+  ...
+# Subtest: AudioManager 节流间隔
+    # Subtest: shoot 最小间隔 70ms：间隔内重复调用被拦截，到达间隔后恢复
+    ok 1 - shoot 最小间隔 70ms：间隔内重复调用被拦截，到达间隔后恢复
+      ---
+      duration_ms: 1.4031
+      type: 'test'
+      ...
+    # Subtest: hit 45ms / win 200ms / crit 60ms / explode 70ms 的节流阈值与边界
+    ok 2 - hit 45ms / win 200ms / crit 60ms / explode 70ms 的节流阈值与边界
+      ---
+      duration_ms: 1.192
+      type: 'test'
+      ...
+    # Subtest: 不同音效互不影响；resetThrottle 清空计时；被节流的调用不计数
+    ok 3 - 不同音效互不影响；resetThrottle 清空计时；被节流的调用不计数
+      ---
+      duration_ms: 0.9055
+      type: 'test'
+      ...
+    # Subtest: 时钟回退（now < last）不导致永久节流
+    ok 4 - 时钟回退（now < last）不导致永久节流
+      ---
+      duration_ms: 1.0766
+      type: 'test'
+      ...
+    1..4
+ok 7 - AudioManager 节流间隔
+  ---
+  duration_ms: 7.0916
+  type: 'suite'
+  ...
+# Subtest: AudioManager 静音/音量与 AudioSource 语义（M1）
+    # Subtest: AudioSource 没有 muted 属性（真实引擎无此成员）；attachNode 把 volume 固定为 1
+    ok 1 - AudioSource 没有 muted 属性（真实引擎无此成员）；attachNode 把 volume 固定为 1
+      ---
+      duration_ms: 0.7038
+      type: 'test'
+      ...
+    # Subtest: source.volume 的 setter clamp 到 [0,1]；playOneShot 最终音量 = volume × volumeScale
+    ok 2 - source.volume 的 setter clamp 到 [0,1]；playOneShot 最终音量 = volume × volumeScale
+      ---
+      duration_ms: 0.648
+      type: 'test'
+      ...
+    # Subtest: 静音或音量 0：playSfx 返回 false，不触发加载也不播放
+    ok 3 - 静音或音量 0：playSfx 返回 false，不触发加载也不播放
+      ---
+      duration_ms: 0.8232
+      type: 'test'
+      ...
+    # Subtest: 音量倍率传入：全局 volume × volumeScale clamp 到 [0,1] 作为 playOneShot 的 volumeScale
+    ok 4 - 音量倍率传入：全局 volume × volumeScale clamp 到 [0,1] 作为 playOneShot 的 volumeScale
+      ---
+      duration_ms: 0.8702
+      type: 'test'
+      ...
+    # Subtest: setMuted/isMuted/setVolume/getVolume/getSettings/loadSettings 与 AudioState 同步
+    ok 5 - setMuted/isMuted/setVolume/getVolume/getSettings/loadSettings 与 AudioState 同步
+      ---
+      duration_ms: 1.3378
+      type: 'test'
+      ...
+    1..5
+ok 8 - AudioManager 静音/音量与 AudioSource 语义（M1）
+  ---
+  duration_ms: 5.6282
+  type: 'suite'
+  ...
+# Subtest: AudioManager 安全 no-op 与 dispose
+    # Subtest: 未 init / init(null) / 无 AudioSource：播放安全返回 false 不抛
+    ok 1 - 未 init / init(null) / 无 AudioSource：播放安全返回 false 不抛
+      ---
+      duration_ms: 2.4346
+      type: 'test'
+      ...
+    # Subtest: 未知音效名 / 非字符串：playSfx 返回 false 不抛
+    ok 2 - 未知音效名 / 非字符串：playSfx 返回 false 不抛
+      ---
+      duration_ms: 3.7131
+      type: 'test'
+      ...
+    # Subtest: AudioSource.playOneShot 抛错：吞掉并返回 false，不抛
+    ok 3 - AudioSource.playOneShot 抛错：吞掉并返回 false，不抛
+      ---
+      duration_ms: 0.8051
+      type: 'test'
+      ...
+    # Subtest: playOneShot 不可用时回退到 clip + volume + play()
+    ok 4 - playOneShot 不可用时回退到 clip + volume + play()
+      ---
+      duration_ms: 0.3786
+      type: 'test'
+      ...
+    # Subtest: m3 dispose 后：playSfx 返回 false，迟到的加载回调不写入 clips/failed，preloadAll 不再加载
+    ok 5 - m3 dispose 后：playSfx 返回 false，迟到的加载回调不写入 clips/failed，preloadAll 不再加载
+      ---
+      duration_ms: 2.0359
+      type: 'test'
+      ...
+    # Subtest: dispose 后播放不受 AudioSource 影响（source 置空）
+    ok 6 - dispose 后播放不受 AudioSource 影响（source 置空）
+      ---
+      duration_ms: 0.3507
+      type: 'test'
+      ...
+    1..6
+ok 9 - AudioManager 安全 no-op 与 dispose
+  ---
+  duration_ms: 10.3638
+  type: 'suite'
+  ...
+# Subtest: AudioState 音效名映射
+    # Subtest: SFX_NAMES 包含约定的 13 个音效且无重复
+    ok 1 - SFX_NAMES 包含约定的 13 个音效且无重复
+      ---
+      duration_ms: 3.7897
+      type: 'test'
+      ...
+    # Subtest: resolveSfx 把已知音效映射为 audio/<name>
+    ok 2 - resolveSfx 把已知音效映射为 audio/<name>
+      ---
+      duration_ms: 0.4231
+      type: 'test'
+      ...
+    # Subtest: 未知音效名 / 非字符串 / 原型键返回 null 且 isSfxName 为 false
+    ok 3 - 未知音效名 / 非字符串 / 原型键返回 null 且 isSfxName 为 false
+      ---
+      duration_ms: 0.4118
+      type: 'test'
+      ...
+    1..3
+ok 10 - AudioState 音效名映射
+  ---
+  duration_ms: 6.6413
+  type: 'suite'
+  ...
+# Subtest: AudioState 静音/音量状态
+    # Subtest: 默认：未静音、音量 1、允许播放
+    ok 1 - 默认：未静音、音量 1、允许播放
+      ---
+      duration_ms: 1.2574
+      type: 'test'
+      ...
+    # Subtest: setMuted / isMuted：非 true 值按未静音处理
+    ok 2 - setMuted / isMuted：非 true 值按未静音处理
+      ---
+      duration_ms: 0.4839
+      type: 'test'
+      ...
+    # Subtest: setVolume 自动 clamp 到 [0,1] 并保留 3 位小数；非法值回退默认 1
+    ok 3 - setVolume 自动 clamp 到 [0,1] 并保留 3 位小数；非法值回退默认 1
+      ---
+      duration_ms: 0.5465
+      type: 'test'
+      ...
+    # Subtest: shouldPlay 仅在未静音且音量 > 0 时为 true；getEffectiveVolume 考虑静音与倍率并 clamp
+    ok 4 - shouldPlay 仅在未静音且音量 > 0 时为 true；getEffectiveVolume 考虑静音与倍率并 clamp
+      ---
+      duration_ms: 0.5703
+      type: 'test'
+      ...
+    # Subtest: 构造函数/load 接受存档 settings（含缺失或非法字段）并安全回退默认值
+    ok 5 - 构造函数/load 接受存档 settings（含缺失或非法字段）并安全回退默认值
+      ---
+      duration_ms: 3.8902
+      type: 'test'
+      ...
+    # Subtest: clampVolume 独立行为：非 number 回退 fallback，number clamp 到 [0,1]
+    ok 6 - clampVolume 独立行为：非 number 回退 fallback，number clamp 到 [0,1]
+      ---
+      duration_ms: 1.1647
+      type: 'test'
+      ...
+    1..6
+ok 11 - AudioState 静音/音量状态
+  ---
+  duration_ms: 9.2697
+  type: 'suite'
+  ...
+# Subtest: BallisticPredictor
+    # Subtest: 默认 135° 镜面把水平子弹反射为向下轨迹
+    ok 1 - 默认 135° 镜面把水平子弹反射为向下轨迹
+      ---
+      duration_ms: 4.8317
+      type: 'test'
+      ...
+    # Subtest: 镜面角度变化时，反射方向同步变化
+    ok 2 - 镜面角度变化时，反射方向同步变化
+      ---
+      duration_ms: 2.1459
+      type: 'test'
+      ...
+    # Subtest: 支持多面镜子连续反弹
+    ok 3 - 支持多面镜子连续反弹
+      ---
+      duration_ms: 7.2512
+      type: 'test'
+      ...
+    # Subtest: 没有镜子时在扩展战场边界停止
+    ok 4 - 没有镜子时在扩展战场边界停止
+      ---
+      duration_ms: 0.5776
+      type: 'test'
+      ...
+    # Subtest: 遇到静态墙体时在墙体接触点停止
+    ok 5 - 遇到静态墙体时在墙体接触点停止
+      ---
+      duration_ms: 0.9511
+      type: 'test'
+      ...
+    # Subtest: 非法输入返回 invalid，不抛出异常
+    ok 6 - 非法输入返回 invalid，不抛出异常
+      ---
+      duration_ms: 0.3514
+      type: 'test'
+      ...
+    # Subtest: 120° 预测首次反射接触点与实际子弹推进基本重合
+    ok 7 - 120° 预测首次反射接触点与实际子弹推进基本重合
+      ---
+      duration_ms: 11.6195
+      type: 'test'
+      ...
+    # Subtest: 105° 预测首次反射接触点与实际子弹推进基本重合
+    ok 8 - 105° 预测首次反射接触点与实际子弹推进基本重合
+      ---
+      duration_ms: 3.0128
+      type: 'test'
+      ...
+    # Subtest: 90° 预测首次反射接触点与实际子弹推进基本重合
+    ok 9 - 90° 预测首次反射接触点与实际子弹推进基本重合
+      ---
+      duration_ms: 3.6913
+      type: 'test'
+      ...
+    # Subtest: 子弹半径配置有效
+    ok 10 - 子弹半径配置有效
+      ---
+      duration_ms: 1.1421
+      type: 'test'
+      ...
+    1..10
+ok 12 - BallisticPredictor
+  ---
+  duration_ms: 45.7689
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 反射镜
+    # Subtest: 默认射线：子弹从塔射向 135° 镜子后竖直向下，速度大小不变
+    ok 1 - 默认射线：子弹从塔射向 135° 镜子后竖直向下，速度大小不变
+      ---
+      duration_ms: 16.4372
+      type: 'test'
+      ...
+    # Subtest: 反射后方向改变且速度大小不变；旋转镜子 ±15° 后反射方向改变
+    ok 2 - 反射后方向改变且速度大小不变；旋转镜子 ±15° 后反射方向改变
+      ---
+      duration_ms: 9.3769
+      type: 'test'
+      ...
+    # Subtest: rotateMirror 顺时针（angleDeg 减少）、setMirrorAngle 设置角度、getMirrorShapes 同步
+    ok 3 - rotateMirror 顺时针（angleDeg 减少）、setMirrorAngle 设置角度、getMirrorShapes 同步
+      ---
+      duration_ms: 1.0327
+      type: 'test'
+      ...
+    # Subtest: 默认战场配置：960×640、塔 (-360,0) 0°、镜 (0,0) 135°、路径 >=2 点且已冻结
+    ok 4 - 默认战场配置：960×640、塔 (-360,0) 0°、镜 (0,0) 135°、路径 >=2 点且已冻结
+      ---
+      duration_ms: 4.3183
+      type: 'test'
+      ...
+    1..4
+ok 13 - BattleSimulation 反射镜
+  ---
+  duration_ms: 34.8035
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 子弹防卡死
+    # Subtest: 反射后子弹不再与镜面重叠，且不会在同一镜子连续反射（冷却 + 推出）
+    ok 1 - 反射后子弹不再与镜面重叠，且不会在同一镜子连续反射（冷却 + 推出）
+      ---
+      duration_ms: 6.1298
+      type: 'test'
+      ...
+    # Subtest: bouncesLeft=0 时撞镜子直接销毁（不穿透镜子）；bouncesLeft=1 时反射 1 次
+    ok 2 - bouncesLeft=0 时撞镜子直接销毁（不穿透镜子）；bouncesLeft=1 时反射 1 次
+      ---
+      duration_ms: 2.5557
+      type: 'test'
+      ...
+    # Subtest: pushOut 使子弹在反射瞬间不重叠镜面（几何验证：反射后立刻读取位置）
+    ok 3 - pushOut 使子弹在反射瞬间不重叠镜面（几何验证：反射后立刻读取位置）
+      ---
+      duration_ms: 3.8512
+      type: 'test'
+      ...
+    # Subtest: 出界销毁：|x| > width/2 + margin 或 |y| > height/2 + margin
+    ok 4 - 出界销毁：|x| > width/2 + margin 或 |y| > height/2 + margin
+      ---
+      duration_ms: 2.8117
+      type: 'test'
+      ...
+    # Subtest: y 方向出界同样销毁
+    ok 5 - y 方向出界同样销毁
+      ---
+      duration_ms: 1.9651
+      type: 'test'
+      ...
+    # Subtest: 超过 maxLifeSec 自动销毁（即使未出界且无镜子）
+    ok 6 - 超过 maxLifeSec 自动销毁（即使未出界且无镜子）
+      ---
+      duration_ms: 9.4194
+      type: 'test'
+      ...
+    1..6
+ok 14 - BattleSimulation 子弹防卡死
+  ---
+  duration_ms: 28.2784
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 发射与暴击
+    # Subtest: 默认 fireInterval=0.8：波次开始第一帧立即发射，之后每 0.8s 一发（3.2s 内 4 发）
+    ok 1 - 默认 fireInterval=0.8：波次开始第一帧立即发射，之后每 0.8s 一发（3.2s 内 4 发）
+      ---
+      duration_ms: 22.1082
+      type: 'test'
+      ...
+    # Subtest: 1 秒（波次开始后）发射 2 颗：t=0 与 t=0.8
+    ok 2 - 1 秒（波次开始后）发射 2 颗：t=0 与 t=0.8
+      ---
+      duration_ms: 1.2809
+      type: 'test'
+      ...
+    # Subtest: 大 dt 一次补发多颗：update(2.5) 在 spawning 阶段按 fireInterval 补齐
+    ok 3 - 大 dt 一次补发多颗：update(2.5) 在 spawning 阶段按 fireInterval 补齐
+      ---
+      duration_ms: 4.5046
+      type: 'test'
+      ...
+    # Subtest: multi_shot 1 级：每次 2 颗，角度 [-5°, +5°] 关于 0° 主轴对称（spreadDeg=10）
+    ok 4 - multi_shot 1 级：每次 2 颗，角度 [-5°, +5°] 关于 0° 主轴对称（spreadDeg=10）
+      ---
+      duration_ms: 2.7974
+      type: 'test'
+      ...
+    # Subtest: multi_shot 2 级：每次 3 颗，0° / +12° / -12° 关于主轴对称（spreadDeg=12）
+    ok 5 - multi_shot 2 级：每次 3 颗，0° / +12° / -12° 关于主轴对称（spreadDeg=12）
+      ---
+      duration_ms: 0.5656
+      type: 'test'
+      ...
+    # Subtest: computeShotOffsets：n=1/2/3/4/5 均关于 0° 对称，相邻间隔为 spreadDeg（n>3 等分）
+    ok 6 - computeShotOffsets：n=1/2/3/4/5 均关于 0° 对称，相邻间隔为 spreadDeg（n>3 等分）
+      ---
+      duration_ms: 1.3577
+      type: 'test'
+      ...
+    # Subtest: 暴击：注入 rng=0 必暴击，伤害 = round(round(attack*(1+bonus)) × critMultiplier)
+    ok 7 - 暴击：注入 rng=0 必暴击，伤害 = round(round(attack*(1+bonus)) × critMultiplier)
+      ---
+      duration_ms: 2.8463
+      type: 'test'
+      ...
+    # Subtest: 不暴击：注入 rng=0.99 不暴击，伤害 = attack
+    ok 8 - 不暴击：注入 rng=0.99 不暴击，伤害 = attack
+      ---
+      duration_ms: 0.4013
+      type: 'test'
+      ...
+    # Subtest: crit_up / crit_damage 影响暴击率与暴击倍率
+    ok 9 - crit_up / crit_damage 影响暴击率与暴击倍率
+      ---
+      duration_ms: 4.3749
+      type: 'test'
+      ...
+    # Subtest: rapid_bullet 缩短发射间隔：interval = max(0.2, 0.8 × 0.88^level)
+    ok 10 - rapid_bullet 缩短发射间隔：interval = max(0.2, 0.8 × 0.88^level)
+      ---
+      duration_ms: 2.5529
+      type: 'test'
+      ...
+    # Subtest: strong_bullet 提升发射伤害：3 级 attack = round(10 × 1.6) = 16
+    ok 11 - strong_bullet 提升发射伤害：3 级 attack = round(10 × 1.6) = 16
+      ---
+      duration_ms: 0.5303
+      type: 'test'
+      ...
+    1..11
+ok 15 - BattleSimulation 发射与暴击
+  ---
+  duration_ms: 44.5644
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 普通命中、击杀与金币
+    # Subtest: 普通命中扣血、bulletHit 事件、击杀 emit enemyKilled + goldChanged、battleGold 正确且只结算一次
+    ok 1 - 普通命中扣血、bulletHit 事件、击杀 emit enemyKilled + goldChanged、battleGold 正确且只结算一次
+      ---
+      duration_ms: 32.8611
+      type: 'test'
+      ...
+    # Subtest: AoE/多次伤害下每个敌人只结算一次（敌人先被普通伤害打残再被爆炸击杀，不会重复 emit）
+    ok 2 - AoE/多次伤害下每个敌人只结算一次（敌人先被普通伤害打残再被爆炸击杀，不会重复 emit）
+      ---
+      duration_ms: 2.4156
+      type: 'test'
+      ...
+    1..2
+ok 16 - BattleSimulation 普通命中、击杀与金币
+  ---
+  duration_ms: 35.6613
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 穿透
+    # Subtest: pierce=1 可穿过 1 个敌人击中第二个后销毁；同一敌人不被同一颗子弹重复命中
+    ok 1 - pierce=1 可穿过 1 个敌人击中第二个后销毁；同一敌人不被同一颗子弹重复命中
+      ---
+      duration_ms: 5.7968
+      type: 'test'
+      ...
+    # Subtest: pierce_bullet 技能：basePierce(0) + extraPierce(2) = 2；可穿透 2 个敌人后命中第 3 个销毁
+    ok 2 - pierce_bullet 技能：basePierce(0) + extraPierce(2) = 2；可穿透 2 个敌人后命中第 3 个销毁
+      ---
+      duration_ms: 4.8098
+      type: 'test'
+      ...
+    # Subtest: 穿透击杀正确：穿透子弹可击杀第一个敌人并继续命中第二个
+    ok 3 - 穿透击杀正确：穿透子弹可击杀第一个敌人并继续命中第二个
+      ---
+      duration_ms: 1.5146
+      type: 'test'
+      ...
+    1..3
+ok 17 - BattleSimulation 穿透
+  ---
+  duration_ms: 12.5013
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 分裂弹
+    # Subtest: split_bullet 1 级：命中后分裂 1 颗、伤害 = round(本体×0.6)，沿入射方向 0°；分裂弹不再分裂
+    ok 1 - split_bullet 1 级：命中后分裂 1 颗、伤害 = round(本体×0.6)，沿入射方向 0°；分裂弹不再分裂
+      ---
+      duration_ms: 2.0031
+      type: 'test'
+      ...
+    # Subtest: split_bullet 2 级：命中后分裂 2 颗，沿入射方向 ±30° 对称分布
+    ok 2 - split_bullet 2 级：命中后分裂 2 颗，沿入射方向 ±30° 对称分布
+      ---
+      duration_ms: 2.0628
+      type: 'test'
+      ...
+    # Subtest: 分裂弹是 isSplit=true，不再分裂；伤害取 round(本体伤害×0.6)（暴击弹分裂按暴击后伤害计算）
+    ok 3 - 分裂弹是 isSplit=true，不再分裂；伤害取 round(本体伤害×0.6)（暴击弹分裂按暴击后伤害计算）
+      ---
+      duration_ms: 1.1883
+      type: 'test'
+      ...
+    # Subtest: 分裂弹继承父弹剩余反弹次数（isSplit=true 仍可被镜子反射），pierceLeft=0
+    ok 4 - 分裂弹继承父弹剩余反弹次数（isSplit=true 仍可被镜子反射），pierceLeft=0
+      ---
+      duration_ms: 3.7154
+      type: 'test'
+      ...
+    1..4
+ok 18 - BattleSimulation 分裂弹
+  ---
+  duration_ms: 9.4017
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 爆炸弹
+    # Subtest: explosive_bullet 1 级：半径 60 内其他敌人受 50% 伤害，半径外不受影响，主目标不受 AoE
+    ok 1 - explosive_bullet 1 级：半径 60 内其他敌人受 50% 伤害，半径外不受影响，主目标不受 AoE
+      ---
+      duration_ms: 1.8458
+      type: 'test'
+      ...
+    # Subtest: explosive_bullet 2 级：半径 90、伤害比例 80%
+    ok 2 - explosive_bullet 2 级：半径 90、伤害比例 80%
+      ---
+      duration_ms: 1.1656
+      type: 'test'
+      ...
+    # Subtest: 爆炸击杀正常结算金币；AoE 不触发二次分裂/连锁
+    ok 3 - 爆炸击杀正常结算金币；AoE 不触发二次分裂/连锁
+      ---
+      duration_ms: 1.6187
+      type: 'test'
+      ...
+    1..3
+ok 19 - BattleSimulation 爆炸弹
+  ---
+  duration_ms: 5
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 连锁闪电
+    # Subtest: chain_lightning 1 级：跳跃到最近且 180px 内 1 个敌人，伤害 40%，不重复命中，fx chain 折线点正确
+    ok 1 - chain_lightning 1 级：跳跃到最近且 180px 内 1 个敌人，伤害 40%，不重复命中，fx chain 折线点正确
+      ---
+      duration_ms: 1.6115
+      type: 'test'
+      ...
+    # Subtest: chain_lightning 2 级：连锁 2 个目标，伤害 60%，按贪心最近顺序且不重复
+    ok 2 - chain_lightning 2 级：连锁 2 个目标，伤害 60%，按贪心最近顺序且不重复
+      ---
+      duration_ms: 1.4874
+      type: 'test'
+      ...
+    # Subtest: 连锁击杀正常结算金币；连锁伤害不递归触发分裂/爆炸/再次连锁
+    ok 3 - 连锁击杀正常结算金币；连锁伤害不递归触发分裂/爆炸/再次连锁
+      ---
+      duration_ms: 1.4833
+      type: 'test'
+      ...
+    1..3
+ok 20 - BattleSimulation 连锁闪电
+  ---
+  duration_ms: 4.9084
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 弹射强化与反射增伤
+    # Subtest: bounce_up：bouncesLeft 初始 = min(baseBounce + extraBounces, maxBounces)
+    ok 1 - bounce_up：bouncesLeft 初始 = min(baseBounce + extraBounces, maxBounces)
+      ---
+      duration_ms: 0.7919
+      type: 'test'
+      ...
+    # Subtest: 反射增伤：每次反弹后 damage × 1.15^level（3 级 1.15³ ≈ 1.520875）
+    ok 2 - 反射增伤：每次反弹后 damage × 1.15^level（3 级 1.15³ ≈ 1.520875）
+      ---
+      duration_ms: 8.6528
+      type: 'test'
+      ...
+    # Subtest: 反射增伤与暴击叠加：暴击伤害先取整（20），再乘 1.15（=23）
+    ok 3 - 反射增伤与暴击叠加：暴击伤害先取整（20），再乘 1.15（=23）
+      ---
+      duration_ms: 1.4531
+      type: 'test'
+      ...
+    # Subtest: 无 reflect_damage 技能时反射后伤害不变
+    ok 4 - 无 reflect_damage 技能时反射后伤害不变
+      ---
+      duration_ms: 1.1951
+      type: 'test'
+      ...
+    # Subtest: boomerang：存活到延迟后反向速度、清零 hitIds、可再次命中同一敌人，之后不再回旋
+    ok 5 - boomerang：存活到延迟后反向速度、清零 hitIds、可再次命中同一敌人，之后不再回旋
+      ---
+      duration_ms: 2.4691
+      type: 'test'
+      ...
+    # Subtest: 回旋弹在界内折返后可回到同一面镜子，形成第二次反射
+    ok 6 - 回旋弹在界内折返后可回到同一面镜子，形成第二次反射
+      ---
+      duration_ms: 3.9313
+      type: 'test'
+      ...
+    # Subtest: boomerangLeft=2：两次回旋分别按 delay 重新计时，不会在连续子步中翻转，方向交替正确
+    ok 7 - boomerangLeft=2：两次回旋分别按 delay 重新计时，不会在连续子步中翻转，方向交替正确
+      ---
+      duration_ms: 13.1649
+      type: 'test'
+      ...
+    # Subtest: boomerangLeft=2 连续小步：两次回旋间隔 ≈ delay（不连续翻转），大子步下也只消耗 1 次
+    ok 8 - boomerangLeft=2 连续小步：两次回旋间隔 ≈ delay（不连续翻转），大子步下也只消耗 1 次
+      ---
+      duration_ms: 10.9872
+      type: 'test'
+      ...
+    # Subtest: boomerangLeft=2 大 dt 子步：越过阈值后每次只消耗 1 次回旋，不会在子步内连翻
+    ok 9 - boomerangLeft=2 大 dt 子步：越过阈值后每次只消耗 1 次回旋，不会在子步内连翻
+      ---
+      duration_ms: 0.7714
+      type: 'test'
+      ...
+    # Subtest: boomerang 快照 boomerangTimer：反映距下一次回旋的剩余时间
+    ok 10 - boomerang 快照 boomerangTimer：反映距下一次回旋的剩余时间
+      ---
+      duration_ms: 0.6125
+      type: 'test'
+      ...
+    1..10
+ok 21 - BattleSimulation 弹射强化与反射增伤
+  ---
+  duration_ms: 44.8983
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 怪物移动与失败
+    # Subtest: 敌人沿路径折线移动：速度 = 基础速度 × 波次 speedScale；大 dt 可跨多个路径点
+    ok 1 - 敌人沿路径折线移动：速度 = 基础速度 × 波次 speedScale；大 dt 可跨多个路径点
+      ---
+      duration_ms: 12.1653
+      type: 'test'
+      ...
+    # Subtest: 波次速度倍率：第 1 关第 1 波 speedScale 下，20 只 spawned 敌人的速度 = cfg.speed × speedScale
+    ok 2 - 波次速度倍率：第 1 关第 1 波 speedScale 下，20 只 spawned 敌人的速度 = cfg.speed × speedScale
+      ---
+      duration_ms: 0.7036
+      type: 'test'
+      ...
+    # Subtest: 敌人抵达终点：扣生命、emit enemyReachedEnd / lifeChanged；生命耗尽 → lost + emit battleLose 且不再更新
+    ok 3 - 敌人抵达终点：扣生命、emit enemyReachedEnd / lifeChanged；生命耗尽 → lost + emit battleLose 且不再更新
+      ---
+      duration_ms: 1.3215
+      type: 'test'
+      ...
+    # Subtest: Boss 血量 = round(600 × 波次 hpScale)（第 1 关第 10 波）
+    ok 4 - Boss 血量 = round(600 × 波次 hpScale)（第 1 关第 10 波）
+      ---
+      duration_ms: 296.9164
+      type: 'test'
+      ...
+    1..4
+ok 22 - BattleSimulation 怪物移动与失败
+  ---
+  duration_ms: 313.8489
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 波次流程与技能选择
+    # Subtest: preparing → 第 1 波 waveStart；spawning 按时间表出生；clearing 清空后 waveEnd → interval → 第 2 波
+    ok 1 - preparing → 第 1 波 waveStart；spawning 按时间表出生；clearing 清空后 waveEnd → interval → 第 2 波
+      ---
+      duration_ms: 28.3426
+      type: 'test'
+      ...
+    # Subtest: 第 2 波结束进入 skill_select 并给出 3 个候选；applySkill 生效后进入 interval 并开始第 3 波
+    ok 2 - 第 2 波结束进入 skill_select 并给出 3 个候选；applySkill 生效后进入 interval 并开始第 3 波
+      ---
+      duration_ms: 45.5326
+      type: 'test'
+      ...
+    # Subtest: applySkill 未知/满级/非法技能返回 false；非 skill_select 阶段也允许可升级技能
+    ok 3 - applySkill 未知/满级/非法技能返回 false；非 skill_select 阶段也允许可升级技能
+      ---
+      duration_ms: 1.3318
+      type: 'test'
+      ...
+    # Subtest: skill_select 阶段 pause() 无效果（不 emit pauseChanged、不置 paused），applySkill 后正常进入 interval 并推进
+    ok 4 - skill_select 阶段 pause() 无效果（不 emit pauseChanged、不置 paused），applySkill 后正常进入 interval 并推进
+      ---
+      duration_ms: 32.0792
+      type: 'test'
+      ...
+    # Subtest: won 阶段 applySkill 返回 false 且不 emit skillChosen
+    ok 5 - won 阶段 applySkill 返回 false 且不 emit skillChosen
+      ---
+      duration_ms: 335.158
+      type: 'test'
+      ...
+    # Subtest: lost 阶段 applySkill 返回 false 且不 emit skillChosen
+    ok 6 - lost 阶段 applySkill 返回 false 且不 emit skillChosen
+      ---
+      duration_ms: 2.7695
+      type: 'test'
+      ...
+    # Subtest: 第 10 波清空后 won + battleWin(level, clearBonus)，rewardGold = getClearBonus(level)
+    ok 7 - 第 10 波清空后 won + battleWin(level, clearBonus)，rewardGold = getClearBonus(level)
+      ---
+      duration_ms: 306.4333
+      type: 'test'
+      ...
+    # Subtest: 第 10 波（Boss 波）也应该在清空后触发 battleWin；Boss 波不触发 skill_select
+    ok 8 - 第 10 波（Boss 波）也应该在清空后触发 battleWin；Boss 波不触发 skill_select
+      ---
+      duration_ms: 333.2071
+      type: 'test'
+      ...
+    1..8
+ok 23 - BattleSimulation 波次流程与技能选择
+  ---
+  duration_ms: 1087.201
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 整局与确定性
+    # Subtest: 默认战场 + 默认第 1 关 + 默认属性：镜像到 30s 应至少击杀 1 只怪（验证默认反射弹道能命中敌人）
+    ok 1 - 默认战场 + 默认第 1 关 + 默认属性：镜像到 30s 应至少击杀 1 只怪（验证默认反射弹道能命中敌人）
+      ---
+      duration_ms: 156.4881
+      type: 'test'
+      ...
+    # Subtest: 默认布局（默认属性、不旋转镜子）在 lost 前至少击杀 1 只，且击杀点位于反射弹道覆盖的路径段上
+    ok 2 - 默认布局（默认属性、不旋转镜子）在 lost 前至少击杀 1 只，且击杀点位于反射弹道覆盖的路径段上
+      ---
+      duration_ms: 30.7436
+      type: 'test'
+      ...
+    # Subtest: 确定性：相同 rng 序列、相同步进下两次模拟结果完全一致
+    ok 3 - 确定性：相同 rng 序列、相同步进下两次模拟结果完全一致
+      ---
+      duration_ms: 113.5576
+      type: 'test'
+      ...
+    # Subtest: 快速通关：高攻击 derived + 遇到 skill_select 选第一个，完整通过 10 波最终 won（<2s）
+    ok 4 - 快速通关：高攻击 derived + 遇到 skill_select 选第一个，完整通过 10 波最终 won（<2s）
+      ---
+      duration_ms: 247.0115
+      type: 'test'
+      ...
+    1..4
+ok 24 - BattleSimulation 整局与确定性
+  ---
+  duration_ms: 548.8344
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 暂停与状态
+    # Subtest: pause 后 update 不改变状态，resume 继续，pauseChanged 事件正确
+    ok 1 - pause 后 update 不改变状态，resume 继续，pauseChanged 事件正确
+      ---
+      duration_ms: 1.2813
+      type: 'test'
+      ...
+    # Subtest: rendering 快照：不暴露内部可变引用；字段齐全
+    ok 2 - rendering 快照：不暴露内部可变引用；字段齐全
+      ---
+      duration_ms: 2.9572
+      type: 'test'
+      ...
+    # Subtest: start() 幂等，不改变状态
+    ok 3 - start() 幂等，不改变状态
+      ---
+      duration_ms: 0.4817
+      type: 'test'
+      ...
+    # Subtest: getSkillModifiers() 返回副本：修改返回值不影响模拟内部状态
+    ok 4 - getSkillModifiers() 返回副本：修改返回值不影响模拟内部状态
+      ---
+      duration_ms: 0.4107
+      type: 'test'
+      ...
+    # Subtest: pendingSkillChoices 仅通过 getPendingSkillChoices() 暴露副本；phase 只读 getter
+    ok 5 - pendingSkillChoices 仅通过 getPendingSkillChoices() 暴露副本；phase 只读 getter
+      ---
+      duration_ms: 56.4957
+      type: 'test'
+      ...
+    # Subtest: won / lost 阶段 pause() 无效果（不 emit pauseChanged）
+    ok 6 - won / lost 阶段 pause() 无效果（不 emit pauseChanged）
+      ---
+      duration_ms: 138.2135
+      type: 'test'
+      ...
+    # Subtest: drainFx 取出并清空特效队列
+    ok 7 - drainFx 取出并清空特效队列
+      ---
+      duration_ms: 0.6235
+      type: 'test'
+      ...
+    1..7
+ok 25 - BattleSimulation 暂停与状态
+  ---
+  duration_ms: 201.138
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 连续命中（反射后子弹继续飞行）
+    # Subtest: 默认配置 reflectPierceBonus=1：子弹反弹后获得 1 次穿透，可连续命中 2 个敌人
+    ok 1 - 默认配置 reflectPierceBonus=1：子弹反弹后获得 1 次穿透，可连续命中 2 个敌人
+      ---
+      duration_ms: 0.7455
+      type: 'test'
+      ...
+    # Subtest: 未反弹的子弹（debugSpawnBullet pierceLeft=0）命中第一个敌人后仍销毁；反射次数越多穿透次数叠加越多
+    ok 2 - 未反弹的子弹（debugSpawnBullet pierceLeft=0）命中第一个敌人后仍销毁；反射次数越多穿透次数叠加越多
+      ---
+      duration_ms: 1.9384
+      type: 'test'
+      ...
+    1..2
+ok 26 - BattleSimulation 连续命中（反射后子弹继续飞行）
+  ---
+  duration_ms: 2.9625
+  type: 'suite'
+  ...
+# Subtest: BattleSimulation 连击反馈
+    # Subtest: 连续命中累计连击并 emit comboChanged；达到里程碑 step 倍时 milestone=true
+    ok 1 - 连续命中累计连击并 emit comboChanged；达到里程碑 step 倍时 milestone=true
+      ---
+      duration_ms: 1.0701
+      type: 'test'
+      ...
+    # Subtest: 连击里程碑击杀提供额外金币；金币奖励按当前连击层数计算
+    ok 2 - 连击里程碑击杀提供额外金币；金币奖励按当前连击层数计算
+      ---
+      duration_ms: 0.8485
+      type: 'test'
+      ...
+    # Subtest: 连击窗口超时后连击清零并 emit comboChanged(0, false)；新命中重新从 1 开始
+    ok 3 - 连击窗口超时后连击清零并 emit comboChanged(0, false)；新命中重新从 1 开始
+      ---
+      duration_ms: 0.8261
+      type: 'test'
+      ...
+    # Subtest: 连击计数也统计技能/多次命中的直接命中（爆炸/连锁等间接伤害不计入连击）
+    ok 4 - 连击计数也统计技能/多次命中的直接命中（爆炸/连锁等间接伤害不计入连击）
+      ---
+      duration_ms: 0.4661
+      type: 'test'
+      ...
+    1..4
+ok 27 - BattleSimulation 连击反馈
+  ---
+  duration_ms: 3.5807
+  type: 'suite'
+  ...
+# Subtest: BattleStatsCollector 分开统计出生、命中、击杀、漏怪、反射和波次
+ok 28 - BattleStatsCollector 分开统计出生、命中、击杀、漏怪、反射和波次
+  ---
+  duration_ms: 38.74
+  type: 'test'
+  ...
+# Subtest: 实验槽位由炮口、镜面尺寸和边界计算，A/C 与默认坐标一致
+ok 29 - 实验槽位由炮口、镜面尺寸和边界计算，A/C 与默认坐标一致
+  ---
+  duration_ms: 6.8929
+  type: 'test'
+  ...
+# Subtest: 无头模拟可通过统计钩子记录真实出生、伤害、死亡和漏怪
+ok 30 - 无头模拟可通过统计钩子记录真实出生、伤害、死亡和漏怪
+  ---
+  duration_ms: 134.4015
+  type: 'test'
+  ...
+# Subtest: BattleViewHelpers 坐标与角度换算
+    # Subtest: 设计分辨率与战场配置一致（960×640）
+    ok 1 - 设计分辨率与战场配置一致（960×640）
+      ---
+      duration_ms: 1.4469
+      type: 'test'
+      ...
+    # Subtest: uiToSim：UI 左下角原点 → 仿真中心原点
+    ok 2 - uiToSim：UI 左下角原点 → 仿真中心原点
+      ---
+      duration_ms: 1.7797
+      type: 'test'
+      ...
+    # Subtest: simToUi 与 uiToSim 互逆
+    ok 3 - simToUi 与 uiToSim 互逆
+      ---
+      duration_ms: 0.5844
+      type: 'test'
+      ...
+    # Subtest: clampDt：上限 0.1s，非正/非法值归零
+    ok 4 - clampDt：上限 0.1s，非正/非法值归零
+      ---
+      duration_ms: 0.3369
+      type: 'test'
+      ...
+    # Subtest: ccwDegToNodeAngle：Cocos Creator 3.x Node.angle 在 2D 下逆时针为正（官方 coord.md / node.ts），直接返回原值不取负
+    ok 5 - ccwDegToNodeAngle：Cocos Creator 3.x Node.angle 在 2D 下逆时针为正（官方 coord.md / node.ts），直接返回原值不取负
+      ---
+      duration_ms: 0.3021
+      type: 'test'
+      ...
+    # Subtest: angleRadToNodeAngle：atan2(vy,vx) 弧度 → Cocos 3.x angle（度，逆时针为正）
+    ok 6 - angleRadToNodeAngle：atan2(vy,vx) 弧度 → Cocos 3.x angle（度，逆时针为正）
+      ---
+      duration_ms: 0.4388
+      type: 'test'
+      ...
+    # Subtest: B1 一致性：默认反射镜 135° + rotateMirror(15)（angleDeg-=15）→ node.angle 从 135 变 120（视觉顺时针 15°）
+    ok 7 - B1 一致性：默认反射镜 135° + rotateMirror(15)（angleDeg-=15）→ node.angle 从 135 变 120（视觉顺时针 15°）
+      ---
+      duration_ms: 0.2461
+      type: 'test'
+      ...
+    1..7
+ok 31 - BattleViewHelpers 坐标与角度换算
+  ---
+  duration_ms: 7.9317
+  type: 'suite'
+  ...
+# Subtest: BattleViewHelpers 镜面点击命中
+    # Subtest: 镜面中心必命中
+    ok 1 - 镜面中心必命中
+      ---
+      duration_ms: 0.8753
+      type: 'test'
+      ...
+    # Subtest: 长轴端点附近（70px 内）命中，超出 halfLength+容差 后不命中
+    ok 2 - 长轴端点附近（70px 内）命中，超出 halfLength+容差 后不命中
+      ---
+      duration_ms: 0.4851
+      type: 'test'
+      ...
+    # Subtest: 厚度方向：点到矩形距离 ≤ halfThickness + clickPadding 命中（即 |y| ≤ 2*halfThickness + clickPadding）
+    ok 3 - 厚度方向：点到矩形距离 ≤ halfThickness + clickPadding 命中（即 |y| ≤ 2*halfThickness + clickPadding）
+      ---
+      duration_ms: 0.8338
+      type: 'test'
+      ...
+    # Subtest: 旋转镜面（45°）：沿 45° 方向点击命中，沿 -45° 垂直方向超出容差不命中
+    ok 4 - 旋转镜面（45°）：沿 45° 方向点击命中，沿 -45° 垂直方向超出容差不命中
+      ---
+      duration_ms: 0.6585
+      type: 'test'
+      ...
+    # Subtest: clickPadding=0 时命中范围 = 镜面矩形外扩 halfThickness（circleVsMirror 半径=halfThickness）
+    ok 5 - clickPadding=0 时命中范围 = 镜面矩形外扩 halfThickness（circleVsMirror 半径=halfThickness）
+      ---
+      duration_ms: 0.397
+      type: 'test'
+      ...
+    # Subtest: 非法 clickPadding（NaN/负数）按 0 处理
+    ok 6 - 非法 clickPadding（NaN/负数）按 0 处理
+      ---
+      duration_ms: 0.2892
+      type: 'test'
+      ...
+    # Subtest: pickHitMirror：多面镜子时返回命中且中心最近者；未命中返回 -1
+    ok 7 - pickHitMirror：多面镜子时返回命中且中心最近者；未命中返回 -1
+      ---
+      duration_ms: 0.6945
+      type: 'test'
+      ...
+    # Subtest: pickHitMirror：两面镜子都命中时取中心更近的面
+    ok 8 - pickHitMirror：两面镜子都命中时取中心更近的面
+      ---
+      duration_ms: 0.4021
+      type: 'test'
+      ...
+    # Subtest: 默认反射镜旋转步进来自 GameConfig.mirror.rotateStepDeg（15°），与 BattleSimulation.rotateMirror 顺时针减小 angleDeg 一致
+    ok 9 - 默认反射镜旋转步进来自 GameConfig.mirror.rotateStepDeg（15°），与 BattleSimulation.rotateMirror 顺时针减小 angleDeg 一致
+      ---
+      duration_ms: 3.3236
+      type: 'test'
+      ...
+    1..9
+ok 32 - BattleViewHelpers 镜面点击命中
+  ---
+  duration_ms: 9.0072
+  type: 'suite'
+  ...
+# Subtest: BattleViewHelpers 资源命名与显示尺寸（新素材包）
+    # Subtest: mirrorTextureName：普通 mirror_normal / 强化 mirror_blue / 分裂 mirror_purple，缺省与未知按普通处理
+    ok 1 - mirrorTextureName：普通 mirror_normal / 强化 mirror_blue / 分裂 mirror_purple，缺省与未知按普通处理
+      ---
+      duration_ms: 0.4629
+      type: 'test'
+      ...
+    # Subtest: enemyTextureName：4 种怪物类型对应新素材名
+    ok 2 - enemyTextureName：4 种怪物类型对应新素材名
+      ---
+      duration_ms: 0.226
+      type: 'test'
+      ...
+    # Subtest: enemyFallbackColor：4 种占位颜色互不相同且为合法 \#RRGGBB
+    ok 3 - enemyFallbackColor：4 种占位颜色互不相同且为合法 \#RRGGBB
+      ---
+      duration_ms: 0.6342
+      type: 'test'
+      ...
+    # Subtest: bulletTextureName：暴击优先金色 bullet_critical，分裂紫色 bullet_split，其余普通
+    ok 4 - bulletTextureName：暴击优先金色 bullet_critical，分裂紫色 bullet_split，其余普通
+      ---
+      duration_ms: 0.2524
+      type: 'test'
+      ...
+    # Subtest: effectTextureName：命中/受击/反弹/分裂/到达/连锁/烟雾/冲击波特效映射到新素材名
+    ok 5 - effectTextureName：命中/受击/反弹/分裂/到达/连锁/烟雾/冲击波特效映射到新素材名
+      ---
+      duration_ms: 0.345
+      type: 'test'
+      ...
+    # Subtest: enemyDisplaySize：由碰撞半径换算并夹取到 [48, 132]
+    ok 6 - enemyDisplaySize：由碰撞半径换算并夹取到 [48, 132]
+      ---
+      duration_ms: 0.2834
+      type: 'test'
+      ...
+    1..6
+ok 33 - BattleViewHelpers 资源命名与显示尺寸（新素材包）
+  ---
+  duration_ms: 2.6241
+  type: 'suite'
+  ...
+# Subtest: BattleViewHelpers 序列帧规格（新素材包 11 组动画）
+    # Subtest: ANIM_SPECS 与 animations.json 约定一致（4 帧 walk/death、6 帧 explosion 等）
+    ok 1 - ANIM_SPECS 与 animations.json 约定一致（4 帧 walk/death、6 帧 explosion 等）
+      ---
+      duration_ms: 0.3165
+      type: 'test'
+      ...
+    # Subtest: animFrameName：新素材帧号从 01 起，支持显式帧名列表
+    ok 2 - animFrameName：新素材帧号从 01 起，支持显式帧名列表
+      ---
+      duration_ms: 0.189
+      type: 'test'
+      ...
+    # Subtest: animFrameNames：返回完整帧名列表；未知动画返回空数组
+    ok 3 - animFrameNames：返回完整帧名列表；未知动画返回空数组
+      ---
+      duration_ms: 0.4088
+      type: 'test'
+      ...
+    # Subtest: KNOWN_TEXTURES 覆盖组件层实际使用的贴图名（与 assets/ 下新素材 PNG 一致）
+    ok 4 - KNOWN_TEXTURES 覆盖组件层实际使用的贴图名（与 assets/ 下新素材 PNG 一致）
+      ---
+      duration_ms: 0.3917
+      type: 'test'
+      ...
+    1..4
+ok 34 - BattleViewHelpers 序列帧规格（新素材包 11 组动画）
+  ---
+  duration_ms: 1.5525
+  type: 'suite'
+  ...
+# Subtest: BattleViewHelpers UI 文案格式化
+    # Subtest: formatGold：非负整数，非法值归零
+    ok 1 - formatGold：非负整数，非法值归零
+      ---
+      duration_ms: 0.3989
+      type: 'test'
+      ...
+    # Subtest: formatWave：未开始显示准备阶段，超出总波数时夹取
+    ok 2 - formatWave：未开始显示准备阶段，超出总波数时夹取
+      ---
+      duration_ms: 0.2868
+      type: 'test'
+      ...
+    # Subtest: formatLife：夹取到 [0, max]
+    ok 3 - formatLife：夹取到 [0, max]
+      ---
+      duration_ms: 0.2795
+      type: 'test'
+      ...
+    # Subtest: formatLevelTitle / getLevelDesc：取 LevelConfig 元信息
+    ok 4 - formatLevelTitle / getLevelDesc：取 LevelConfig 元信息
+      ---
+      duration_ms: 0.7134
+      type: 'test'
+      ...
+    # Subtest: getLevelStatus：已通关 / 已解锁 / 未解锁（线性解锁）
+    ok 5 - getLevelStatus：已通关 / 已解锁 / 未解锁（线性解锁）
+      ---
+      duration_ms: 0.2367
+      type: 'test'
+      ...
+    # Subtest: 技能稀有度文案/颜色：common 蓝 / rare 紫 / epic 金
+    ok 6 - 技能稀有度文案/颜色：common 蓝 / rare 紫 / epic 金
+      ---
+      duration_ms: 0.2313
+      type: 'test'
+      ...
+    # Subtest: toSkillCardData：完整输出 10 个 v1 技能卡片数据
+    ok 7 - toSkillCardData：完整输出 10 个 v1 技能卡片数据
+      ---
+      duration_ms: 0.4762
+      type: 'test'
+      ...
+    1..7
+ok 35 - BattleViewHelpers UI 文案格式化
+  ---
+  duration_ms: 3.0024
+  type: 'suite'
+  ...
+# Subtest: BattleViewHelpers 永久升级列表
+    # Subtest: buildUpgradeRows：3 项、顺序与 UPGRADE_DEFS 一致、价格随等级变化
+    ok 1 - buildUpgradeRows：3 项、顺序与 UPGRADE_DEFS 一致、价格随等级变化
+      ---
+      duration_ms: 0.5
+      type: 'test'
+      ...
+    # Subtest: buildUpgradeRows：金币足够时 affordable=true，恰好等于价格也可购买
+    ok 2 - buildUpgradeRows：金币足够时 affordable=true，恰好等于价格也可购买
+      ---
+      duration_ms: 0.2704
+      type: 'test'
+      ...
+    # Subtest: buildUpgradeRows：已满级 cost=null、maxed=true、affordable=false（即使金币很多）
+    ok 3 - buildUpgradeRows：已满级 cost=null、maxed=true、affordable=false（即使金币很多）
+      ---
+      duration_ms: 0.2244
+      type: 'test'
+      ...
+    # Subtest: buildUpgradeRows：非法/越界等级被规整到 [0, maxLevel]
+    ok 4 - buildUpgradeRows：非法/越界等级被规整到 [0, maxLevel]
+      ---
+      duration_ms: 0.1404
+      type: 'test'
+      ...
+    1..4
+ok 36 - BattleViewHelpers 永久升级列表
+  ---
+  duration_ms: 1.4164
+  type: 'suite'
+  ...
+# Subtest: BattleViewHelpers 结算数据
+    # Subtest: adGoldDoubleExtra：floor(rewardGold × (倍率-1))；失败/非法输入为 0
+    ok 1 - adGoldDoubleExtra：floor(rewardGold × (倍率-1))；失败/非法输入为 0
+      ---
+      duration_ms: 0.5633
+      type: 'test'
+      ...
+    # Subtest: 胜利：击杀金币 + 通关奖励 + 总金币；markLevelCleared 后下一关解锁
+    ok 2 - 胜利：击杀金币 + 通关奖励 + 总金币；markLevelCleared 后下一关解锁
+      ---
+      duration_ms: 0.657
+      type: 'test'
+      ...
+    # Subtest: 胜利 + 已翻倍：additional 追加一份奖励，总金币 = 击杀 + 奖励 + 追加
+    ok 3 - 胜利 + 已翻倍：additional 追加一份奖励，总金币 = 击杀 + 奖励 + 追加
+      ---
+      duration_ms: 0.3111
+      type: 'test'
+      ...
+    # Subtest: 通关最后一关：nextLevel=null、canNextLevel=false
+    ok 4 - 通关最后一关：nextLevel=null、canNextLevel=false
+      ---
+      duration_ms: 0.3295
+      type: 'test'
+      ...
+    # Subtest: 下一关未解锁时（clearedLevels 异常缺少本关）不给下一关入口
+    ok 5 - 下一关未解锁时（clearedLevels 异常缺少本关）不给下一关入口
+      ---
+      duration_ms: 0.374
+      type: 'test'
+      ...
+    # Subtest: 失败：不发放通关奖励，仅保留已击杀金币；reachedWave 为到达波次
+    ok 6 - 失败：不发放通关奖励，仅保留已击杀金币；reachedWave 为到达波次
+      ---
+      duration_ms: 0.5334
+      type: 'test'
+      ...
+    # Subtest: 胜利时 rewardGold=0 回退为 getClearBonus(level)；非有限数值归零
+    ok 7 - 胜利时 rewardGold=0 回退为 getClearBonus(level)；非有限数值归零
+      ---
+      duration_ms: 0.368
+      type: 'test'
+      ...
+    # Subtest: computeResultSummary 不修改传入的 clearedLevels 数组
+    ok 8 - computeResultSummary 不修改传入的 clearedLevels 数组
+      ---
+      duration_ms: 0.3769
+      type: 'test'
+      ...
+    # Subtest: computeResultSummary：非法 level（NaN/小数/越界）规整到 [1, LEVEL_COUNT] 整数
+    ok 9 - computeResultSummary：非法 level（NaN/小数/越界）规整到 [1, LEVEL_COUNT] 整数
+      ---
+      duration_ms: 1.2892
+      type: 'test'
+      ...
+    1..9
+ok 37 - BattleViewHelpers 结算数据
+  ---
+  duration_ms: 6.1014
+  type: 'suite'
+  ...
+# Subtest: ObjectPool 对象池
+    # Subtest: acquire 复用空闲对象，不重复 create；统计正确
+    ok 1 - acquire 复用空闲对象，不重复 create；统计正确
+      ---
+      duration_ms: 4.9277
+      type: 'test'
+      ...
+    # Subtest: 超过 maxIdle 的归还对象走 onDispose
+    ok 2 - 超过 maxIdle 的归还对象走 onDispose
+      ---
+      duration_ms: 0.4981
+      type: 'test'
+      ...
+    # Subtest: clear 销毁全部空闲对象（不含在用对象）
+    ok 3 - clear 销毁全部空闲对象（不含在用对象）
+      ---
+      duration_ms: 0.3971
+      type: 'test'
+      ...
+    # Subtest: release(null/undefined) 安全忽略；释放次数多于借出不会出现负数 active
+    ok 4 - release(null/undefined) 安全忽略；释放次数多于借出不会出现负数 active
+      ---
+      duration_ms: 0.288
+      type: 'test'
+      ...
+    # Subtest: maxIdle=0 时不缓存空闲对象（每次 release 都 dispose，再 acquire 新建）
+    ok 5 - maxIdle=0 时不缓存空闲对象（每次 release 都 dispose，再 acquire 新建）
+      ---
+      duration_ms: 0.2712
+      type: 'test'
+      ...
+    # Subtest: maxIdle 传非法值（NaN/负数）时按 Infinity 处理
+    ok 6 - maxIdle 传非法值（NaN/负数）时按 Infinity 处理
+      ---
+      duration_ms: 0.553
+      type: 'test'
+      ...
+    # Subtest: forEachIdle：遍历全部空闲对象（M1 预加载后刷新池实例用），不包含在用对象
+    ok 7 - forEachIdle：遍历全部空闲对象（M1 预加载后刷新池实例用），不包含在用对象
+      ---
+      duration_ms: 0.366
+      type: 'test'
+      ...
+    1..7
+ok 38 - ObjectPool 对象池
+  ---
+  duration_ms: 7.7664
+  type: 'suite'
+  ...
+# Subtest: 资源规范一致性（assets/animations/animations.json 与磁盘素材）
+    # Subtest: ANIM_SPECS 与 assets/animations/animations.json 逐项一致（count / fps / loop）
+    ok 1 - ANIM_SPECS 与 assets/animations/animations.json 逐项一致（count / fps / loop）
+      ---
+      duration_ms: 3.2859
+      type: 'test'
+      ...
+    # Subtest: animFrameNames(key) 与 animations.json frames / 磁盘 assets/animations/<key>/<name>.png 一一对应
+    ok 2 - animFrameNames(key) 与 animations.json frames / 磁盘 assets/animations/<key>/<name>.png 一一对应
+      ---
+      duration_ms: 41.7943
+      type: 'test'
+      ...
+    # Subtest: KNOWN_TEXTURES 中的每个贴图名都能在磁盘 assets/<category>/<name>.png 找到
+    ok 3 - KNOWN_TEXTURES 中的每个贴图名都能在磁盘 assets/<category>/<name>.png 找到
+      ---
+      duration_ms: 16.3528
+      type: 'test'
+      ...
+    # Subtest: 组件层通过命名函数生成的贴图名都包含在 KNOWN_TEXTURES 中
+    ok 4 - 组件层通过命名函数生成的贴图名都包含在 KNOWN_TEXTURES 中
+      ---
+      duration_ms: 0.5147
+      type: 'test'
+      ...
+    1..4
+ok 39 - 资源规范一致性（assets/animations/animations.json 与磁盘素材）
+  ---
+  duration_ms: 62.3365
+  type: 'suite'
+  ...
+# Subtest: UI 布局常量几何校验（不重叠 / 在面板内）
+    # Subtest: 结算面板：6 行数据（胜利翻倍后最大行数）最后一行底部 > 第一行按钮顶部（留出间距）
+    ok 1 - 结算面板：6 行数据（胜利翻倍后最大行数）最后一行底部 > 第一行按钮顶部（留出间距）
+      ---
+      duration_ms: 0.5287
+      type: 'test'
+      ...
+    # Subtest: 结算面板：4 行（失败/未翻倍胜利）最后一行底部同样高于第一行按钮顶部
+    ok 2 - 结算面板：4 行（失败/未翻倍胜利）最后一行底部同样高于第一行按钮顶部
+      ---
+      duration_ms: 0.2336
+      type: 'test'
+      ...
+    # Subtest: 结算面板：数据行不与关卡名副标题重叠，且各行自身不重叠
+    ok 3 - 结算面板：数据行不与关卡名副标题重叠，且各行自身不重叠
+      ---
+      duration_ms: 0.3253
+      type: 'test'
+      ...
+    # Subtest: 结算面板：标题/副标题/数据/按钮/第二行按钮均在面板范围内且互不重叠
+    ok 4 - 结算面板：标题/副标题/数据/按钮/第二行按钮均在面板范围内且互不重叠
+      ---
+      duration_ms: 0.2516
+      type: 'test'
+      ...
+    # Subtest: 技能卡片：色带/名称/分隔线/描述/等级/按钮自上而下互不重叠且在卡片内
+    ok 5 - 技能卡片：色带/名称/分隔线/描述/等级/按钮自上而下互不重叠且在卡片内
+      ---
+      duration_ms: 0.3127
+      type: 'test'
+      ...
+    # Subtest: 技能选择副标题准确描述 shouldOfferSkillChoice 时机（第 2 / 4 / 6 / 8 波后）
+    ok 6 - 技能选择副标题准确描述 shouldOfferSkillChoice 时机（第 2 / 4 / 6 / 8 波后）
+      ---
+      duration_ms: 0.6474
+      type: 'test'
+      ...
+    1..6
+ok 40 - UI 布局常量几何校验（不重叠 / 在面板内）
+  ---
+  duration_ms: 3.0295
+  type: 'suite'
+  ...
+# Subtest: BattleViewHelpers 反射镜拖拽旋转纯数学
+    # Subtest: pointerAngleDeg：相对镜心的极角（逆时针为正，范围 (-180, 180]）
+    ok 1 - pointerAngleDeg：相对镜心的极角（逆时针为正，范围 (-180, 180]）
+      ---
+      duration_ms: 0.7099
+      type: 'test'
+      ...
+    # Subtest: pointerDistance：指针到镜心的欧氏距离，非法输入返回 0
+    ok 2 - pointerDistance：指针到镜心的欧氏距离，非法输入返回 0
+      ---
+      duration_ms: 0.281
+      type: 'test'
+      ...
+    # Subtest: normalizeDegrees / normalizeAngleDeltaDeg：归一化到 (-180, 180]，跨 ±180° 走最短角
+    ok 3 - normalizeDegrees / normalizeAngleDeltaDeg：归一化到 (-180, 180]，跨 ±180° 走最短角
+      ---
+      duration_ms: 0.333
+      type: 'test'
+      ...
+    # Subtest: dragMirrorAngle：指针逆时针转 Δ，镜面角度同向增加 Δ；指针顺时针转，镜面减小
+    ok 4 - dragMirrorAngle：指针逆时针转 Δ，镜面角度同向增加 Δ；指针顺时针转，镜面减小
+      ---
+      duration_ms: 0.4486
+      type: 'test'
+      ...
+    # Subtest: dragMirrorAngle：跨 ±180° 连续（不跳变），指针距镜心过近时不应用并保持原角度
+    ok 5 - dragMirrorAngle：跨 ±180° 连续（不跳变），指针距镜心过近时不应用并保持原角度
+      ---
+      duration_ms: 0.3329
+      type: 'test'
+      ...
+    1..5
+ok 41 - BattleViewHelpers 反射镜拖拽旋转纯数学
+  ---
+  duration_ms: 2.4585
+  type: 'suite'
+  ...
+# Subtest: BattleViewHelpers 连击反馈显示数据 computeComboVisual
+    # Subtest: 低于 minDisplay(2) 不显示；>= 2 显示文案 `N 连击`
+    ok 1 - 低于 minDisplay(2) 不显示；>= 2 显示文案 `N 连击`
+      ---
+      duration_ms: 0.7842
+      type: 'test'
+      ...
+    # Subtest: 档位与配色随连击数增强：low(2~4) → mid(5~11) → high(>=12)；缩放逐渐变大且封顶 maxScale
+    ok 2 - 档位与配色随连击数增强：low(2~4) → mid(5~11) → high(>=12)；缩放逐渐变大且封顶 maxScale
+      ---
+      duration_ms: 4.8316
+      type: 'test'
+      ...
+    # Subtest: 可覆盖参数（窗口/阈值/里程碑步长）并保持纯函数（多次调用结果一致）
+    ok 3 - 可覆盖参数（窗口/阈值/里程碑步长）并保持纯函数（多次调用结果一致）
+      ---
+      duration_ms: 0.7008
+      type: 'test'
+      ...
+    1..3
+ok 42 - BattleViewHelpers 连击反馈显示数据 computeComboVisual
+  ---
+  duration_ms: 6.655
+  type: 'suite'
+  ...
+# Subtest: circleCircleHit 圆-圆相交
+    # Subtest: 相交为 true
+    ok 1 - 相交为 true
+      ---
+      duration_ms: 3.8996
+      type: 'test'
+      ...
+    # Subtest: 相切（圆心距 == 半径和）为 true
+    ok 2 - 相切（圆心距 == 半径和）为 true
+      ---
+      duration_ms: 0.3345
+      type: 'test'
+      ...
+    # Subtest: 未命中（圆心距 > 半径和）为 false
+    ok 3 - 未命中（圆心距 > 半径和）为 false
+      ---
+      duration_ms: 0.4173
+      type: 'test'
+      ...
+    # Subtest: 一个圆包含另一个圆心时仍相交
+    ok 4 - 一个圆包含另一个圆心时仍相交
+      ---
+      duration_ms: 2.7703
+      type: 'test'
+      ...
+    1..4
+ok 43 - circleCircleHit 圆-圆相交
+  ---
+  duration_ms: 11.1132
+  type: 'suite'
+  ...
+# Subtest: findFirstBulletHit 子弹首个命中
+    # Subtest: 空敌人列表返回 null
+    ok 1 - 空敌人列表返回 null
+      ---
+      duration_ms: 1.0925
+      type: 'test'
+      ...
+    # Subtest: 返回列表中第一个相交的存活敌人（按列表顺序，不按距离）
+    ok 2 - 返回列表中第一个相交的存活敌人（按列表顺序，不按距离）
+      ---
+      duration_ms: 0.5087
+      type: 'test'
+      ...
+    # Subtest: 排除 hitIds 中已命中的敌人（Set 与数组都支持）
+    ok 3 - 排除 hitIds 中已命中的敌人（Set 与数组都支持）
+      ---
+      duration_ms: 0.5048
+      type: 'test'
+      ...
+    # Subtest: 跳过死亡敌人，即使它排在前面
+    ok 4 - 跳过死亡敌人，即使它排在前面
+      ---
+      duration_ms: 0.7461
+      type: 'test'
+      ...
+    # Subtest: 相切边界算命中，稍远不算
+    ok 5 - 相切边界算命中，稍远不算
+      ---
+      duration_ms: 0.6492
+      type: 'test'
+      ...
+    1..5
+ok 44 - findFirstBulletHit 子弹首个命中
+  ---
+  duration_ms: 5.3653
+  type: 'suite'
+  ...
+# Subtest: findAoeTargets 范围伤害目标
+    # Subtest: 空列表返回空数组
+    ok 1 - 空列表返回空数组
+      ---
+      duration_ms: 2.1416
+      type: 'test'
+      ...
+    # Subtest: 返回半径内所有存活敌人（含相切边界），不含半径外
+    ok 2 - 返回半径内所有存活敌人（含相切边界），不含半径外
+      ---
+      duration_ms: 0.83
+      type: 'test'
+      ...
+    # Subtest: 跳过死亡敌人，并排除 excludeIds（Set / 数组）
+    ok 3 - 跳过死亡敌人，并排除 excludeIds（Set / 数组）
+      ---
+      duration_ms: 0.3796
+      type: 'test'
+      ...
+    # Subtest: 半径 0 时只命中圆心与目标圆心重合的敌人（按半径和判定）
+    ok 4 - 半径 0 时只命中圆心与目标圆心重合的敌人（按半径和判定）
+      ---
+      duration_ms: 0.345
+      type: 'test'
+      ...
+    # Subtest: 非法 radius / 坐标（NaN / 负数 / Infinity）返回空数组
+    ok 5 - 非法 radius / 坐标（NaN / 负数 / Infinity）返回空数组
+      ---
+      duration_ms: 0.5939
+      type: 'test'
+      ...
+    1..5
+ok 45 - findAoeTargets 范围伤害目标
+  ---
+  duration_ms: 4.9717
+  type: 'suite'
+  ...
+# Subtest: findChainTargets 连锁闪电贪心选择
+    # Subtest: 空列表返回空数组
+    ok 1 - 空列表返回空数组
+      ---
+      duration_ms: 1.1505
+      type: 'test'
+      ...
+    # Subtest: maxTargets <= 0 返回空数组
+    ok 2 - maxTargets <= 0 返回空数组
+      ---
+      duration_ms: 0.5839
+      type: 'test'
+      ...
+    # Subtest: 贪心顺序：每跳以已选目标为起点找范围内最近者，返回 {enemy, from}
+    ok 3 - 贪心顺序：每跳以已选目标为起点找范围内最近者，返回 {enemy, from}
+      ---
+      duration_ms: 0.5864
+      type: 'test'
+      ...
+    # Subtest: 每跳只选范围内最近的敌人（即使列表顺序不同）
+    ok 4 - 每跳只选范围内最近的敌人（即使列表顺序不同）
+      ---
+      duration_ms: 0.5999
+      type: 'test'
+      ...
+    # Subtest: 范围限制：后续跳都找不到范围内目标时提前结束
+    ok 5 - 范围限制：后续跳都找不到范围内目标时提前结束
+      ---
+      duration_ms: 0.3238
+      type: 'test'
+      ...
+    # Subtest: 范围边界：距离 == range 视为可达，稍远不可达
+    ok 6 - 范围边界：距离 == range 视为可达，稍远不可达
+      ---
+      duration_ms: 0.3659
+      type: 'test'
+      ...
+    # Subtest: 非法 range（负数 / NaN / Infinity）返回空数组
+    ok 7 - 非法 range（负数 / NaN / Infinity）返回空数组
+      ---
+      duration_ms: 0.6501
+      type: 'test'
+      ...
+    # Subtest: 非法 maxTargets / 起点坐标（NaN / Infinity）返回空数组
+    ok 8 - 非法 maxTargets / 起点坐标（NaN / Infinity）返回空数组
+      ---
+      duration_ms: 0.2975
+      type: 'test'
+      ...
+    # Subtest: 不重复选择同一个敌人，并排除 excludeIds / 死亡敌人
+    ok 9 - 不重复选择同一个敌人，并排除 excludeIds / 死亡敌人
+      ---
+      duration_ms: 0.3571
+      type: 'test'
+      ...
+    # Subtest: 距离相同时按列表顺序确定性优先
+    ok 10 - 距离相同时按列表顺序确定性优先
+      ---
+      duration_ms: 0.3279
+      type: 'test'
+      ...
+    # Subtest: maxTargets 小于可用目标数时只返回 maxTargets 个，且不修改传入列表
+    ok 11 - maxTargets 小于可用目标数时只返回 maxTargets 个，且不修改传入列表
+      ---
+      duration_ms: 0.5565
+      type: 'test'
+      ...
+    1..11
+ok 46 - findChainTargets 连锁闪电贪心选择
+  ---
+  duration_ms: 10.1819
+  type: 'suite'
+  ...
+# Subtest: GameConfig 集中配置
+    # Subtest: 炮塔参数符合第一版初稿且范围合理
+    ok 1 - 炮塔参数符合第一版初稿且范围合理
+      ---
+      duration_ms: 2.8858
+      type: 'test'
+      ...
+    # Subtest: 子弹、反射镜、防线参数合理
+    ok 2 - 子弹、反射镜、防线参数合理
+      ---
+      duration_ms: 0.5718
+      type: 'test'
+      ...
+    # Subtest: 防线初始生命为正整数
+    ok 3 - 防线初始生命为正整数
+      ---
+      duration_ms: 0.3341
+      type: 'test'
+      ...
+    # Subtest: 四种怪物属性齐全且 boss 最强
+    ok 4 - 四种怪物属性齐全且 boss 最强
+      ---
+      duration_ms: 2.4081
+      type: 'test'
+      ...
+    # Subtest: 经济：击杀金币、通关奖励 5 档递增
+    ok 5 - 经济：击杀金币、通关奖励 5 档递增
+      ---
+      duration_ms: 0.5789
+      type: 'test'
+      ...
+    # Subtest: 波次：每关 10 波、波间隔 > 0、技能间隔合理
+    ok 6 - 波次：每关 10 波、波间隔 > 0、技能间隔合理
+      ---
+      duration_ms: 0.4608
+      type: 'test'
+      ...
+    # Subtest: shouldOfferSkillChoice：仅偶数波且非最后一波
+    ok 7 - shouldOfferSkillChoice：仅偶数波且非最后一波
+      ---
+      duration_ms: 0.4234
+      type: 'test'
+      ...
+    # Subtest: 配置已深冻结且 getConfig 返回同一对象，尝试修改会抛错（严格模式）
+    ok 8 - 配置已深冻结且 getConfig 返回同一对象，尝试修改会抛错（严格模式）
+      ---
+      duration_ms: 1.2883
+      type: 'test'
+      ...
+    1..8
+ok 47 - GameConfig 集中配置
+  ---
+  duration_ms: 17.0751
+  type: 'suite'
+  ...
+# Subtest: LevelConfig 关卡与波次
+    # Subtest: 关卡总数 = 5，每关 10 波，波次编号 1..10 连续
+    ok 1 - 关卡总数 = 5，每关 10 波，波次编号 1..10 连续
+      ---
+      duration_ms: 7.9371
+      type: 'test'
+      ...
+    # Subtest: 每关第 10 波含且仅含 1 个 boss，其余波不含 boss
+    ok 2 - 每关第 10 波含且仅含 1 个 boss，其余波不含 boss
+      ---
+      duration_ms: 1.5197
+      type: 'test'
+      ...
+    # Subtest: 每波至少有 1 个出兵组，数量/间隔/延迟均为非负有限数
+    ok 3 - 每波至少有 1 个出兵组，数量/间隔/延迟均为非负有限数
+      ---
+      duration_ms: 0.7249
+      type: 'test'
+      ...
+    # Subtest: hpScale 第 1 关从 1.0 起，每关 +0.25（取第 1 波非 Boss 波验证）
+    ok 4 - hpScale 第 1 关从 1.0 起，每关 +0.25（取第 1 波非 Boss 波验证）
+      ---
+      duration_ms: 0.3049
+      type: 'test'
+      ...
+    # Subtest: 前 3 波怪物总数少于第 9 波（逐步加量），且 Boss 波血量倍率随关卡递增
+    ok 5 - 前 3 波怪物总数少于第 9 波（逐步加量），且 Boss 波血量倍率随关卡递增
+      ---
+      duration_ms: 0.6161
+      type: 'test'
+      ...
+    # Subtest: 各关主导怪种符合设计：1 普通、2 快速、3 重甲、5 含重甲
+    ok 6 - 各关主导怪种符合设计：1 普通、2 快速、3 重甲、5 含重甲
+      ---
+      duration_ms: 0.6738
+      type: 'test'
+      ...
+    # Subtest: buildLevelWaves 确定性：两次调用深度相等；缓存返回同一对象
+    ok 7 - buildLevelWaves 确定性：两次调用深度相等；缓存返回同一对象
+      ---
+      duration_ms: 1.7304
+      type: 'test'
+      ...
+    # Subtest: getLevelConfig 返回的关卡配置及其 waves/spawns 已深冻结，不可被改写
+    ok 8 - getLevelConfig 返回的关卡配置及其 waves/spawns 已深冻结，不可被改写
+      ---
+      duration_ms: 0.5741
+      type: 'test'
+      ...
+    # Subtest: 非法关卡编号抛出 RangeError
+    ok 9 - 非法关卡编号抛出 RangeError
+      ---
+      duration_ms: 0.768
+      type: 'test'
+      ...
+    # Subtest: isLevelUnlocked：第 1 关永远解锁，第 N 关需要通关 N-1
+    ok 10 - isLevelUnlocked：第 1 关永远解锁，第 N 关需要通关 N-1
+      ---
+      duration_ms: 0.3911
+      type: 'test'
+      ...
+    1..10
+ok 48 - LevelConfig 关卡与波次
+  ---
+  duration_ms: 16.2091
+  type: 'suite'
+  ...
+# Subtest: SkillConfig 技能配置
+    # Subtest: 12 个技能全部定义且 id 唯一
+    ok 1 - 12 个技能全部定义且 id 唯一
+      ---
+      duration_ms: 0.4904
+      type: 'test'
+      ...
+    # Subtest: 第一版技能正好 10 个（v1=true）
+    ok 2 - 第一版技能正好 10 个（v1=true）
+      ---
+      duration_ms: 0.4295
+      type: 'test'
+      ...
+    # Subtest: 每个技能字段完整：中文名/描述、合法稀有度与方向、levelValues 长度 = maxLevel
+    ok 3 - 每个技能字段完整：中文名/描述、合法稀有度与方向、levelValues 长度 = maxLevel
+      ---
+      duration_ms: 1.068
+      type: 'test'
+      ...
+    # Subtest: 稀有度权重为 common 60 / rare 30 / epic 10，且三者都出现
+    ok 4 - 稀有度权重为 common 60 / rare 30 / epic 10，且三者都出现
+      ---
+      duration_ms: 0.9283
+      type: 'test'
+      ...
+    # Subtest: SKILLS、每个技能对象、levelValues 数组及每级参数对象均已深冻结
+    ok 5 - SKILLS、每个技能对象、levelValues 数组及每级参数对象均已深冻结
+      ---
+      duration_ms: 1.3352
+      type: 'test'
+      ...
+    # Subtest: getSkillById：命中返回定义，未知 id 返回 undefined
+    ok 6 - getSkillById：命中返回定义，未知 id 返回 undefined
+      ---
+      duration_ms: 0.2818
+      type: 'test'
+      ...
+    1..6
+ok 49 - SkillConfig 技能配置
+  ---
+  duration_ms: 5.025
+  type: 'suite'
+  ...
+# Subtest: DebugConfig 开发调试开关
+    # Subtest: 默认关闭：无任何调试开关时 isDebugStatsEnabled() === false
+    ok 1 - 默认关闭：无任何调试开关时 isDebugStatsEnabled() === false
+      ---
+      duration_ms: 2.7048
+      type: 'test'
+      ...
+    # Subtest: 显式 enabled 覆盖优先级最高
+    ok 2 - 显式 enabled 覆盖优先级最高
+      ---
+      duration_ms: 0.417
+      type: 'test'
+      ...
+    # Subtest: readGlobalDebugFlag：__TANCE_DEBUG__ === true 或 { showStats: true } / { stats: true }
+    ok 3 - readGlobalDebugFlag：__TANCE_DEBUG__ === true 或 { showStats: true } / { stats: true }
+      ---
+      duration_ms: 0.4857
+      type: 'test'
+      ...
+    # Subtest: readQueryDebugFlag：?debug=1 / ?showStats=1 / ?debug=true / ?debug 开启；其它值关闭
+    ok 4 - readQueryDebugFlag：?debug=1 / ?showStats=1 / ?debug=true / ?debug 开启；其它值关闭
+      ---
+      duration_ms: 1.8186
+      type: 'test'
+      ...
+    # Subtest: readStorageDebugFlag：键 tance_debug_stats 值为 1/true 时开启；getItem 抛错安全关闭
+    ok 5 - readStorageDebugFlag：键 tance_debug_stats 值为 1/true 时开启；getItem 抛错安全关闭
+      ---
+      duration_ms: 1.2453
+      type: 'test'
+      ...
+    # Subtest: isDebugStatsEnabled 汇总：URL / 全局 / storage 任一开启即 true
+    ok 6 - isDebugStatsEnabled 汇总：URL / 全局 / storage 任一开启即 true
+      ---
+      duration_ms: 0.5199
+      type: 'test'
+      ...
+    # Subtest: setDebugStatsStored：写入/清除调试开关
+    ok 7 - setDebugStatsStored：写入/清除调试开关
+      ---
+      duration_ms: 0.6818
+      type: 'test'
+      ...
+    1..7
+ok 50 - DebugConfig 开发调试开关
+  ---
+  duration_ms: 14.5901
+  type: 'suite'
+  ...
+# Subtest: EventBus 基础功能
+    # Subtest: on + emit 传递参数，多监听器按注册顺序全部执行
+    ok 1 - on + emit 传递参数，多监听器按注册顺序全部执行
+      ---
+      duration_ms: 10.3298
+      type: 'test'
+      ...
+    # Subtest: 未注册的事件 emit 不报错
+    ok 2 - 未注册的事件 emit 不报错
+      ---
+      duration_ms: 0.9781
+      type: 'test'
+      ...
+    # Subtest: 不同事件互不干扰
+    ok 3 - 不同事件互不干扰
+      ---
+      duration_ms: 0.5869
+      type: 'test'
+      ...
+    # Subtest: off 按函数取消监听；on 返回的取消函数可用
+    ok 4 - off 按函数取消监听；on 返回的取消函数可用
+      ---
+      duration_ms: 0.9131
+      type: 'test'
+      ...
+    # Subtest: off 不传函数时清空该事件全部监听
+    ok 5 - off 不传函数时清空该事件全部监听
+      ---
+      duration_ms: 0.9805
+      type: 'test'
+      ...
+    # Subtest: off 对未注册的事件安全
+    ok 6 - off 对未注册的事件安全
+      ---
+      duration_ms: 0.3963
+      type: 'test'
+      ...
+    # Subtest: once 只触发一次，且不影响同一事件上的普通监听
+    ok 7 - once 只触发一次，且不影响同一事件上的普通监听
+      ---
+      duration_ms: 0.6049
+      type: 'test'
+      ...
+    # Subtest: once 可通过 off 提前取消
+    ok 8 - once 可通过 off 提前取消
+      ---
+      duration_ms: 0.689
+      type: 'test'
+      ...
+    # Subtest: clear 清空全部事件
+    ok 9 - clear 清空全部事件
+      ---
+      duration_ms: 0.6646
+      type: 'test'
+      ...
+    # Subtest: clearTarget 移除指定目标的所有监听，保留其他目标
+    ok 10 - clearTarget 移除指定目标的所有监听，保留其他目标
+      ---
+      duration_ms: 3.2335
+      type: 'test'
+      ...
+    # Subtest: 带 target 注册时，off(event, fn, target) 只移除该 target 的记录
+    ok 11 - 带 target 注册时，off(event, fn, target) 只移除该 target 的记录
+      ---
+      duration_ms: 0.5737
+      type: 'test'
+      ...
+    # Subtest: off(event, fn) 不传 target 时只移除「未指定 target」的记录，带 target 的注册保留
+    ok 12 - off(event, fn) 不传 target 时只移除「未指定 target」的记录，带 target 的注册保留
+      ---
+      duration_ms: 3.0605
+      type: 'test'
+      ...
+    # Subtest: clearEvent 只清空指定事件
+    ok 13 - clearEvent 只清空指定事件
+      ---
+      duration_ms: 0.7308
+      type: 'test'
+      ...
+    1..13
+ok 51 - EventBus 基础功能
+  ---
+  duration_ms: 28.5557
+  type: 'suite'
+  ...
+# Subtest: EventBus 同一函数多次注册（记录身份隔离回归）
+    # Subtest: on(fn) + once(fn)：第一次 emit 触发 2 次，第二次只剩 on 的 1 次
+    ok 1 - on(fn) + once(fn)：第一次 emit 触发 2 次，第二次只剩 on 的 1 次
+      ---
+      duration_ms: 0.5455
+      type: 'test'
+      ...
+    # Subtest: once(fn) + on(fn)（反向注册顺序）：第一次 emit 也触发 2 次，第二次只剩 1 次
+    ok 2 - once(fn) + on(fn)（反向注册顺序）：第一次 emit 也触发 2 次，第二次只剩 1 次
+      ---
+      duration_ms: 0.4123
+      type: 'test'
+      ...
+    # Subtest: once(fn) 注册两次：第一次 emit 触发 2 次，第二次 0 次
+    ok 3 - once(fn) 注册两次：第一次 emit 触发 2 次，第二次 0 次
+      ---
+      duration_ms: 0.3084
+      type: 'test'
+      ...
+    # Subtest: on(fn, A) + once(fn, A)：第一次 emit 触发 2 次，之后 on 的记录保留（count=1）
+    ok 4 - on(fn, A) + once(fn, A)：第一次 emit 触发 2 次，之后 on 的记录保留（count=1）
+      ---
+      duration_ms: 0.4251
+      type: 'test'
+      ...
+    # Subtest: once(fn) 触发后不影响同一 fn 在其他事件上的监听
+    ok 5 - once(fn) 触发后不影响同一 fn 在其他事件上的监听
+      ---
+      duration_ms: 0.4824
+      type: 'test'
+      ...
+    # Subtest: on/once 返回的取消函数按记录身份精确取消，只影响本次注册
+    ok 6 - on/once 返回的取消函数按记录身份精确取消，只影响本次注册
+      ---
+      duration_ms: 0.4103
+      type: 'test'
+      ...
+    # Subtest: 重入 emit（once 内再 emit 同一事件）时 once 只触发一次，同 fn 的 on 仍每次触发
+    ok 7 - 重入 emit（once 内再 emit 同一事件）时 once 只触发一次，同 fn 的 on 仍每次触发
+      ---
+      duration_ms: 0.8403
+      type: 'test'
+      ...
+    1..7
+ok 52 - EventBus 同一函数多次注册（记录身份隔离回归）
+  ---
+  duration_ms: 3.9424
+  type: 'suite'
+  ...
+# Subtest: EventBus 异常隔离与遍历安全
+    # Subtest: 监听器抛错不影响后续监听器，也不向 emit 调用方抛出
+    ok 1 - 监听器抛错不影响后续监听器，也不向 emit 调用方抛出
+      ---
+      duration_ms: 0.7149
+      type: 'test'
+      ...
+    # Subtest: once 监听器抛错也已被移除，不会在下次 emit 重复触发
+    ok 2 - once 监听器抛错也已被移除，不会在下次 emit 重复触发
+      ---
+      duration_ms: 0.7033
+      type: 'test'
+      ...
+    # Subtest: emit 期间 off 后续监听器不会再被调用
+    ok 3 - emit 期间 off 后续监听器不会再被调用
+      ---
+      duration_ms: 0.7033
+      type: 'test'
+      ...
+    # Subtest: emit 期间新增的监听器不会在本次 emit 被调用，但下次会生效
+    ok 4 - emit 期间新增的监听器不会在本次 emit 被调用，但下次会生效
+      ---
+      duration_ms: 0.9021
+      type: 'test'
+      ...
+    # Subtest: emit 期间 clear() 不会导致崩溃，后续监听器被跳过
+    ok 5 - emit 期间 clear() 不会导致崩溃，后续监听器被跳过
+      ---
+      duration_ms: 0.5573
+      type: 'test'
+      ...
+    # Subtest: emit 期间递归 emit 同一事件可正常嵌套执行
+    ok 6 - emit 期间递归 emit 同一事件可正常嵌套执行
+      ---
+      duration_ms: 0.9016
+      type: 'test'
+      ...
+    1..6
+ok 53 - EventBus 异常隔离与遍历安全
+  ---
+  duration_ms: 4.943
+  type: 'suite'
+  ...
+# Subtest: GameEvents 类型映射与单例
+    # Subtest: EventManager 与 eventBus 是同一对象，默认导出亦相同
+    ok 1 - EventManager 与 eventBus 是同一对象，默认导出亦相同
+      ---
+      duration_ms: 0.4676
+      type: 'test'
+      ...
+    # Subtest: GameState 枚举可用于 gameStateChanged 事件
+    ok 2 - GameState 枚举可用于 gameStateChanged 事件
+      ---
+      duration_ms: 0.4809
+      type: 'test'
+      ...
+    # Subtest: 可实例化独立的 EventBus 且与全局单例隔离
+    ok 3 - 可实例化独立的 EventBus 且与全局单例隔离
+      ---
+      duration_ms: 0.4483
+      type: 'test'
+      ...
+    # Subtest: 所有约定事件名都能注册并触发
+    ok 4 - 所有约定事件名都能注册并触发
+      ---
+      duration_ms: 2.5529
+      type: 'test'
+      ...
+    1..4
+ok 54 - GameEvents 类型映射与单例
+  ---
+  duration_ms: 4.3402
+  type: 'suite'
+  ...
+# Subtest: GameManager 完整流程（主菜单 → 战斗 → 技能选择 → 胜利结算 → 下一关/再玩/主菜单）
+    # Subtest: start 后进入主菜单；点击开始游戏进入战斗；满升级下可通关并正确结算
+    ok 1 - start 后进入主菜单；点击开始游戏进入战斗；满升级下可通关并正确结算
+      ---
+      duration_ms: 858.1824
+      type: 'test'
+      ...
+    # Subtest: 胜利结算 → 再玩一次（重开本关）→ 再次胜利 → 返回主菜单
+    ok 2 - 胜利结算 → 再玩一次（重开本关）→ 再次胜利 → 返回主菜单
+      ---
+      duration_ms: 952.1902
+      type: 'test'
+      ...
+    # Subtest: 主菜单「关卡选择」：第 1 关已通关后可点击第 2 关进入；未解锁关卡不可进入
+    ok 3 - 主菜单「关卡选择」：第 1 关已通关后可点击第 2 关进入；未解锁关卡不可进入
+      ---
+      duration_ms: 16.6007
+      type: 'test'
+      ...
+    1..3
+ok 55 - GameManager 完整流程（主菜单 → 战斗 → 技能选择 → 胜利结算 → 下一关/再玩/主菜单）
+  ---
+  duration_ms: 1828.7607
+  type: 'suite'
+  ...
+# Subtest: GameManager 失败流程
+    # Subtest: 默认属性不旋转反射镜 → 第 2 波防线失守：只入账击杀金币、不标记通关、无复活按钮
+    ok 1 - 默认属性不旋转反射镜 → 第 2 波防线失守：只入账击杀金币、不标记通关、无复活按钮
+      ---
+      duration_ms: 133.3747
+      type: 'test'
+      ...
+    # Subtest: 失败结算 → 返回主菜单
+    ok 2 - 失败结算 → 返回主菜单
+      ---
+      duration_ms: 334.6394
+      type: 'test'
+      ...
+    1..2
+ok 56 - GameManager 失败流程
+  ---
+  duration_ms: 471.2416
+  type: 'suite'
+  ...
+# Subtest: GameManager 暂停/继续与 skill_select 阶段
+    # Subtest: 点击暂停 → Paused + 暂停遮罩 + 模拟冻结；点击继续 → Battle
+    ok 1 - 点击暂停 → Paused + 暂停遮罩 + 模拟冻结；点击继续 → Battle
+      ---
+      duration_ms: 23.0969
+      type: 'test'
+      ...
+    # Subtest: skill_select 阶段：状态为 skill_select、暂停按钮隐藏/禁用、pause() 无效；选择技能后回到 Battle 并恢复暂停按钮
+    ok 2 - skill_select 阶段：状态为 skill_select、暂停按钮隐藏/禁用、pause() 无效；选择技能后回到 Battle 并恢复暂停按钮
+      ---
+      duration_ms: 54.3827
+      type: 'test'
+      ...
+    1..2
+ok 57 - GameManager 暂停/继续与 skill_select 阶段
+  ---
+  duration_ms: 83.7155
+  type: 'suite'
+  ...
+# Subtest: GameManager 对象池复用
+    # Subtest: 进入战斗创建节点；退出后 active 清零、节点隐藏；再次进入复用节点不重复创建
+    ok 1 - 进入战斗创建节点；退出后 active 清零、节点隐藏；再次进入复用节点不重复创建
+      ---
+      duration_ms: 37.5663
+      type: 'test'
+      ...
+    1..1
+ok 58 - GameManager 对象池复用
+  ---
+  duration_ms: 38.9357
+  type: 'suite'
+  ...
+# Subtest: GameManager 点击反射镜旋转（UI 坐标 → uiToSim → rotateMirror）
+    # Subtest: 点击镜面中心：仿真 angleDeg 少 15°（顺时针），下一帧 Sync 后 node.angle 与仿真一致（Cocos 逆时针为正）
+    ok 1 - 点击镜面中心：仿真 angleDeg 少 15°（顺时针），下一帧 Sync 后 node.angle 与仿真一致（Cocos 逆时针为正）
+      ---
+      duration_ms: 19.5592
+      type: 'test'
+      ...
+    # Subtest: 非 960×640 的 Canvas 尺寸仍以设计分辨率换算触摸点（不拉伸场景；给出警告）
+    ok 2 - 非 960×640 的 Canvas 尺寸仍以设计分辨率换算触摸点（不拉伸场景；给出警告）
+      ---
+      duration_ms: 14.0012
+      type: 'test'
+      ...
+    # Subtest: 触屏/鼠标按住拖动：指针绕镜心逆时针转 30° → 镜面 angleDeg +30（跟随指针改变角度），node.angle 下一帧同步
+    ok 3 - 触屏/鼠标按住拖动：指针绕镜心逆时针转 30° → 镜面 angleDeg +30（跟随指针改变角度），node.angle 下一帧同步
+      ---
+      duration_ms: 7.564
+      type: 'test'
+      ...
+    # Subtest: 拖动阈值：按下后微小移动（< 阈值）保持点击步进结果，不进入拖动模式
+    ok 4 - 拖动阈值：按下后微小移动（< 阈值）保持点击步进结果，不进入拖动模式
+      ---
+      duration_ms: 10.5752
+      type: 'test'
+      ...
+    # Subtest: 鼠标滚轮：在镜面上滚动一格按 rotateStepDeg 步进（向上逆时针 / 向下顺时针），镜面外不响应
+    ok 5 - 鼠标滚轮：在镜面上滚动一格按 rotateStepDeg 步进（向上逆时针 / 向下顺时针），镜面外不响应
+      ---
+      duration_ms: 14.2544
+      type: 'test'
+      ...
+    # Subtest: 暂停时拖动/滚轮均不旋转；多指（不同触摸 ID）不干扰当前拖拽
+    ok 6 - 暂停时拖动/滚轮均不旋转；多指（不同触摸 ID）不干扰当前拖拽
+      ---
+      duration_ms: 19.8546
+      type: 'test'
+      ...
+    1..6
+ok 59 - GameManager 点击反射镜旋转（UI 坐标 → uiToSim → rotateMirror）
+  ---
+  duration_ms: 86.8222
+  type: 'suite'
+  ...
+# Subtest: GameManager 结算幂等与广告入口
+    # Subtest: 重复触发 battleWin / battleLose 不重复发金币
+    ok 1 - 重复触发 battleWin / battleLose 不重复发金币
+      ---
+      duration_ms: 362.8424
+      type: 'test'
+      ...
+    # Subtest: 战斗进行中重复触发失败事件不重复入账
+    ok 2 - 战斗进行中重复触发失败事件不重复入账
+      ---
+      duration_ms: 16.3965
+      type: 'test'
+      ...
+    # Subtest: 广告位未配置（默认）：金币翻倍按钮隐藏，requestGoldDouble 无动作
+    ok 3 - 广告位未配置（默认）：金币翻倍按钮隐藏，requestGoldDouble 无动作
+      ---
+      duration_ms: 471.7693
+      type: 'test'
+      ...
+    # Subtest: 配置广告位后：金币翻倍按钮出现；完整观看追加通关奖励；重复点击/再次回调不重复发放
+    ok 4 - 配置广告位后：金币翻倍按钮出现；完整观看追加通关奖励；重复点击/再次回调不重复发放
+      ---
+      duration_ms: 517.8543
+      type: 'test'
+      ...
+    # Subtest: 广告中途关闭（isEnded=false）/ 超时：不发放翻倍金币，按钮保留可重试
+    ok 5 - 广告中途关闭（isEnded=false）/ 超时：不发放翻倍金币，按钮保留可重试
+      ---
+      duration_ms: 465.8841
+      type: 'test'
+      ...
+    1..5
+ok 60 - GameManager 结算幂等与广告入口
+  ---
+  duration_ms: 1835.9243
+  type: 'suite'
+  ...
+# Subtest: GameManager onDestroy 清理与迟到回调
+    # Subtest: 销毁后事件监听清空，迟到的 update/事件/生命周期/预加载回调均不抛错
+    ok 1 - 销毁后事件监听清空，迟到的 update/事件/生命周期/预加载回调均不抛错
+      ---
+      duration_ms: 42.9341
+      type: 'test'
+      ...
+    # Subtest: onDestroy 取消 onAppHide/onAppShow 订阅（wx mock）
+    ok 2 - onDestroy 取消 onAppHide/onAppShow 订阅（wx mock）
+      ---
+      duration_ms: 6.0784
+      type: 'test'
+      ...
+    1..2
+ok 61 - GameManager onDestroy 清理与迟到回调
+  ---
+  duration_ms: 49.3285
+  type: 'suite'
+  ...
+# Subtest: GameManager 存档损坏回退与切后台自动保存
+    # Subtest: 损坏 JSON / 异常结构存档：回退默认存档并正常进入主菜单（不抛错）
+    ok 1 - 损坏 JSON / 异常结构存档：回退默认存档并正常进入主菜单（不抛错）
+      ---
+      duration_ms: 38.484
+      type: 'test'
+      ...
+    # Subtest: 可解析但字段非法的存档：合法字段保留、非法字段回到默认
+    ok 2 - 可解析但字段非法的存档：合法字段保留、非法字段回到默认
+      ---
+      duration_ms: 17.9706
+      type: 'test'
+      ...
+    # Subtest: 切后台：自动保存当前存档；战斗中被自动暂停并显示遮罩；回前台保留暂停；继续游戏可恢复
+    ok 3 - 切后台：自动保存当前存档；战斗中被自动暂停并显示遮罩；回前台保留暂停；继续游戏可恢复
+      ---
+      duration_ms: 52.7333
+      type: 'test'
+      ...
+    # Subtest: 切后台自动保存幂等：重复触发不改变存档内容，不重复加金币
+    ok 4 - 切后台自动保存幂等：重复触发不改变存档内容，不重复加金币
+      ---
+      duration_ms: 313.1806
+      type: 'test'
+      ...
+    1..4
+ok 62 - GameManager 存档损坏回退与切后台自动保存
+  ---
+  duration_ms: 422.8857
+  type: 'suite'
+  ...
+# Subtest: GameManager 永久升级购买落盘
+    # Subtest: 炮塔升级界面点击购买：扣金币、升级等级 +1、立即落盘；金币不足按钮禁用
+    ok 1 - 炮塔升级界面点击购买：扣金币、升级等级 +1、立即落盘；金币不足按钮禁用
+      ---
+      duration_ms: 9.8473
+      type: 'test'
+      ...
+    1..1
+ok 63 - GameManager 永久升级购买落盘
+  ---
+  duration_ms: 10.095
+  type: 'suite'
+  ...
+# Subtest: GameManager 新手引导提示条与 Boss 血条
+    # Subtest: 第 1 关首次进入：玩家首次旋转后切换提示；到达技能选择波次显示技能提示；已通关第 1 关后不再显示
+    ok 1 - 第 1 关首次进入：玩家首次旋转后切换提示；到达技能选择波次显示技能提示；已通关第 1 关后不再显示
+      ---
+      duration_ms: 1297.2956
+      type: 'test'
+      ...
+    # Subtest: 第 2 关不显示引导；旧存档（已通关第 1 关但无 tutorialDone 字段）不显示引导
+    ok 2 - 第 2 关不显示引导；旧存档（已通关第 1 关但无 tutorialDone 字段）不显示引导
+      ---
+      duration_ms: 8.1637
+      type: 'test'
+      ...
+    # Subtest: Boss 波：Boss 出场时顶部 Boss 血条显示并随受伤更新，死亡后隐藏
+    ok 3 - Boss 波：Boss 出场时顶部 Boss 血条显示并随受伤更新，死亡后隐藏
+      ---
+      duration_ms: 6.5094
+      type: 'test'
+      ...
+    # Subtest: M3 Boss 血条 0.5% 粒度重绘：同一区间内 hp 微降不重绘，跨 pct 阈值才重绘并更新文字
+    ok 4 - M3 Boss 血条 0.5% 粒度重绘：同一区间内 hp 微降不重绘，跨 pct 阈值才重绘并更新文字
+      ---
+      duration_ms: 5.0871
+      type: 'test'
+      ...
+    # Subtest: M2 震动统一受 settings.vibrate 控制：vibrate=false 时 Boss 击杀与暴击均不震动
+    ok 5 - M2 震动统一受 settings.vibrate 控制：vibrate=false 时 Boss 击杀与暴击均不震动
+      ---
+      duration_ms: 224.786
+      type: 'test'
+      ...
+    # Subtest: M4 启动预热：GameManager.start() 调用 preloadAll；播放走 AudioSource.playOneShot（最终音量 = source.volume × volumeScale）
+    ok 6 - M4 启动预热：GameManager.start() 调用 preloadAll；播放走 AudioSource.playOneShot（最终音量 = source.volume × volumeScale）
+      ---
+      duration_ms: 47.593
+      type: 'test'
+      ...
+    1..6
+ok 64 - GameManager 新手引导提示条与 Boss 血条
+  ---
+  duration_ms: 1590.6422
+  type: 'suite'
+  ...
+# Subtest: GameManager 连击提示 UI（ComboRoot）
+    # Subtest: 连击 < 2 时隐藏；连续命中时显示 N 连击并随连击数增强（字号/配色/缩放），窗口过期后隐藏
+    ok 1 - 连击 < 2 时隐藏；连续命中时显示 N 连击并随连击数增强（字号/配色/缩放），窗口过期后隐藏
+      ---
+      duration_ms: 18.1352
+      type: 'test'
+      ...
+    1..1
+ok 65 - GameManager 连击提示 UI（ComboRoot）
+  ---
+  duration_ms: 19.0594
+  type: 'suite'
+  ...
+# Subtest: GameManager 命中闪光与子弹拖尾/反弹闪光（第 4 项）
+    # Subtest: 命中同时生成 hit + hitSpark（星芒）；子弹反弹后 lastBounceAt 变化并驱动 Bullet.update 播放反弹闪光
+    ok 1 - 命中同时生成 hit + hitSpark（星芒）；子弹反弹后 lastBounceAt 变化并驱动 Bullet.update 播放反弹闪光
+      ---
+      duration_ms: 19.7853
+      type: 'test'
+      ...
+    1..1
+ok 66 - GameManager 命中闪光与子弹拖尾/反弹闪光（第 4 项）
+  ---
+  duration_ms: 19.9884
+  type: 'suite'
+  ...
+# Subtest: GameManager FPS/性能调试面板开关（第 7 项）
+    # Subtest: 正式画面默认隐藏引擎 FPS 面板（profiler.hideStats）；开发开关打开时显示（showStats）
+    ok 1 - 正式画面默认隐藏引擎 FPS 面板（profiler.hideStats）；开发开关打开时显示（showStats）
+      ---
+      duration_ms: 22.5447
+      type: 'test'
+      ...
+    1..1
+ok 67 - GameManager FPS/性能调试面板开关（第 7 项）
+  ---
+  duration_ms: 22.7873
+  type: 'suite'
+  ...
+# Subtest: GameManager 命中/死亡特效与敌人移动动画（第 4、6 项）
+    # Subtest: 命中产生碰撞闪光与受击反馈；击杀产生死亡爆炸特效（含非普通怪死亡动画）
+    ok 1 - 命中产生碰撞闪光与受击反馈；击杀产生死亡爆炸特效（含非普通怪死亡动画）
+      ---
+      duration_ms: 8.283
+      type: 'test'
+      ...
+    # Subtest: 敌人移动动画个体差异化：相邻敌人相位偏移不同，移动时视觉层有步态起伏/倾斜且记录移动方向
+    ok 2 - 敌人移动动画个体差异化：相邻敌人相位偏移不同，移动时视觉层有步态起伏/倾斜且记录移动方向
+      ---
+      duration_ms: 7.1702
+      type: 'test'
+      ...
+    1..2
+ok 68 - GameManager 命中/死亡特效与敌人移动动画（第 4、6 项）
+  ---
+  duration_ms: 15.9729
+  type: 'suite'
+  ...
+# Subtest: 真人操作原型实验
+    # Subtest: 只在显式开发开关下启用，并解析固定场景与模式
+    ok 1 - 只在显式开发开关下启用，并解析固定场景与模式
+      ---
+      duration_ms: 2.3095
+      type: 'test'
+      ...
+    # Subtest: 三个场景都有固定出生计划且不使用随机出生时间
+    ok 2 - 三个场景都有固定出生计划且不使用随机出生时间
+      ---
+      duration_ms: 0.6541
+      type: 'test'
+      ...
+    # Subtest: 按操作生效时间归因命中、伤害和击杀，并区分未命中操作
+    ok 3 - 按操作生效时间归因命中、伤害和击杀，并区分未命中操作
+      ---
+      duration_ms: 7.2824
+      type: 'test'
+      ...
+    # Subtest: 把没有角度变化或窗口内伤害的操作标记为未观察到伤害
+    ok 4 - 把没有角度变化或窗口内伤害的操作标记为未观察到伤害
+      ---
+      duration_ms: 0.5956
+      type: 'test'
+      ...
+    1..4
+ok 69 - 真人操作原型实验
+  ---
+  duration_ms: 17.1999
+  type: 'suite'
+  ...
+# baseline seeds 1-100...
+# baseline 10/100
+# baseline 20/100
+# baseline 30/100
+# baseline 40/100
+# baseline 50/100
+# baseline 60/100
+# baseline 70/100
+# baseline 80/100
+# baseline 90/100
+# baseline 100/100
+# enemies 10/383, branches 992
+# enemies 20/383, branches 2128
+# enemies 30/383, branches 3248
+# enemies 40/383, branches 4320
+# enemies 50/383, branches 5424
+# enemies 60/383, branches 6592
+# enemies 70/383, branches 7680
+# enemies 80/383, branches 8736
+# enemies 90/383, branches 9936
+# enemies 100/383, branches 10976
+# enemies 110/383, branches 12096
+# enemies 120/383, branches 13120
+# enemies 130/383, branches 14272
+# enemies 140/383, branches 15360
+# enemies 150/383, branches 16384
+# enemies 160/383, branches 17472
+# enemies 170/383, branches 18576
+# enemies 180/383, branches 19712
+# enemies 190/383, branches 20880
+# enemies 200/383, branches 22000
+# enemies 210/383, branches 23024
+# enemies 220/383, branches 24144
+# enemies 230/383, branches 25136
+# enemies 240/383, branches 26208
+# enemies 250/383, branches 27312
+# enemies 260/383, branches 28480
+# enemies 270/383, branches 29584
+# enemies 280/383, branches 30656
+# enemies 290/383, branches 31824
+# enemies 300/383, branches 32928
+# enemies 310/383, branches 34096
+# enemies 320/383, branches 35200
+# enemies 330/383, branches 36208
+# enemies 340/383, branches 37312
+# enemies 350/383, branches 38448
+# enemies 360/383, branches 39568
+# enemies 370/383, branches 40736
+# enemies 380/383, branches 41888
+# Subtest: interception window moment extraction
+    # Subtest: merges moments within one fixed step and preserves requested labels
+    ok 1 - merges moments within one fixed step and preserves requested labels
+      ---
+      duration_ms: 12.2681
+      type: 'test'
+      ...
+    # Subtest: uses last evaluation as pre-hit window for never-damaged enemies
+    ok 2 - uses last evaluation as pre-hit window for never-damaged enemies
+      ---
+      duration_ms: 0.4344
+      type: 'test'
+      ...
+    # Subtest: clusters bootstrap statistics by seed
+    ok 3 - clusters bootstrap statistics by seed
+      ---
+      duration_ms: 0.601
+      type: 'test'
+      ...
+    1..3
+ok 70 - interception window moment extraction
+  ---
+  duration_ms: 20.8724
+  type: 'suite'
+  ...
+# DONE: shard 0/1, seeds 1-100, 383 enemies, 2649 moments, 42384 branch simulations
+# EARLY_KILL=383; ONLY_EARLIER=272; DETERMINISM=true
+# OUTPUT: C:\\Users\\EDY\\Desktop\\wxgame-base\\docs\\gameplay\\simulation-results\\20261229-interception-window
+# Subtest: 非微信环境
+    # Subtest: 没有全局 wx 时 isWeChat() = false
+    ok 1 - 没有全局 wx 时 isWeChat() = false
+      ---
+      duration_ms: 4.3188
+      type: 'test'
+      ...
+    # Subtest: wx 存在但没有任何可识别 API 时 isWeChat() = false
+    ok 2 - wx 存在但没有任何可识别 API 时 isWeChat() = false
+      ---
+      duration_ms: 0.5705
+      type: 'test'
+      ...
+    # Subtest: showRewardedVideo 直接 resolve { ok:false, reason:"unavailable" }，不抛异常
+    ok 3 - showRewardedVideo 直接 resolve { ok:false, reason:"unavailable" }，不抛异常
+      ---
+      duration_ms: 3.0803
+      type: 'test'
+      ...
+    # Subtest: wx 存在但无 createRewardedVideoAd 时返回 unavailable
+    ok 4 - wx 存在但无 createRewardedVideoAd 时返回 unavailable
+      ---
+      duration_ms: 0.7472
+      type: 'test'
+      ...
+    # Subtest: storage 回退可用（localStorage 或内存），可正常存取
+    ok 5 - storage 回退可用（localStorage 或内存），可正常存取
+      ---
+      duration_ms: 3.7626
+      type: 'test'
+      ...
+    # Subtest: wechatAdapter / getPlatformAdapter 为同一个单例且暴露接口
+    ok 6 - wechatAdapter / getPlatformAdapter 为同一个单例且暴露接口
+      ---
+      duration_ms: 0.9489
+      type: 'test'
+      ...
+    # Subtest: 非微信环境 vibrateShort 静默无操作
+    ok 7 - 非微信环境 vibrateShort 静默无操作
+      ---
+      duration_ms: 1.1115
+      type: 'test'
+      ...
+    # Subtest: AD_UNIT_IDS 默认为空字符串（未配置广告位）且冻结
+    ok 8 - AD_UNIT_IDS 默认为空字符串（未配置广告位）且冻结
+      ---
+      duration_ms: 0.6088
+      type: 'test'
+      ...
+    1..8
+ok 71 - 非微信环境
+  ---
+  duration_ms: 22.8075
+  type: 'suite'
+  ...
+# Subtest: 微信环境模拟：广告成功/失败分支
+    # Subtest: onClose({ isEnded: true }) → { ok: true }，只创建一次广告并已加载展示
+    ok 1 - onClose({ isEnded: true }) → { ok: true }，只创建一次广告并已加载展示
+      ---
+      duration_ms: 51.9231
+      type: 'test'
+      ...
+    # Subtest: onClose({ isEnded: false }) → { ok:false, reason:"aborted" }
+    ok 2 - onClose({ isEnded: false }) → { ok:false, reason:"aborted" }
+      ---
+      duration_ms: 9.9104
+      type: 'test'
+      ...
+    # Subtest: onClose(undefined)（旧版基础库）→ 按未完成处理 aborted
+    ok 3 - onClose(undefined)（旧版基础库）→ 按未完成处理 aborted
+      ---
+      duration_ms: 2.0525
+      type: 'test'
+      ...
+    # Subtest: 广告 load 失败（reject）→ { ok:false, reason:"load_failed" }，不调用 show
+    ok 4 - 广告 load 失败（reject）→ { ok:false, reason:"load_failed" }，不调用 show
+      ---
+      duration_ms: 2.5718
+      type: 'test'
+      ...
+    # Subtest: 广告 load 同步抛错 → { ok:false, reason:"load_failed" }
+    ok 5 - 广告 load 同步抛错 → { ok:false, reason:"load_failed" }
+      ---
+      duration_ms: 2.0768
+      type: 'test'
+      ...
+    # Subtest: ad.show() 拒绝 → { ok:false, reason:"show_failed" }
+    ok 6 - ad.show() 拒绝 → { ok:false, reason:"show_failed" }
+      ---
+      duration_ms: 7.7246
+      type: 'test'
+      ...
+    # Subtest: ad.show() 同步抛错 → { ok:false, reason:"show_failed" }
+    ok 7 - ad.show() 同步抛错 → { ok:false, reason:"show_failed" }
+      ---
+      duration_ms: 1.344
+      type: 'test'
+      ...
+    # Subtest: createRewardedVideoAd 抛错或返回 null → { ok:false, reason:"create_failed" }
+    ok 8 - createRewardedVideoAd 抛错或返回 null → { ok:false, reason:"create_failed" }
+      ---
+      duration_ms: 1.5859
+      type: 'test'
+      ...
+    # Subtest: onError 回调触发 → { ok:false, reason:"error" }
+    ok 9 - onError 回调触发 → { ok:false, reason:"error" }
+      ---
+      duration_ms: 14.7752
+      type: 'test'
+      ...
+    # Subtest: onClose 与 onError 先后触发时只 resolve 一次
+    ok 10 - onClose 与 onError 先后触发时只 resolve 一次
+      ---
+      duration_ms: 16.083
+      type: 'test'
+      ...
+    # Subtest: 未配置广告位 ID → { ok:false, reason:"not_configured" }，不创建广告
+    ok 11 - 未配置广告位 ID → { ok:false, reason:"not_configured" }，不创建广告
+      ---
+      duration_ms: 1.4909
+      type: 'test'
+      ...
+    # Subtest: 只配置了部分场景时，未配置的场景返回 not_configured
+    ok 12 - 只配置了部分场景时，未配置的场景返回 not_configured
+      ---
+      duration_ms: 0.9759
+      type: 'test'
+      ...
+    # Subtest: 同一广告位实例被缓存复用；不同广告位各自创建
+    ok 13 - 同一广告位实例被缓存复用；不同广告位各自创建
+      ---
+      duration_ms: 34.877
+      type: 'test'
+      ...
+    # Subtest: 展示进行中再次调用返回 busy，完成后恢复可调用
+    ok 14 - 展示进行中再次调用返回 busy，完成后恢复可调用
+      ---
+      duration_ms: 36.1171
+      type: 'test'
+      ...
+    # Subtest: loading 失败后状态复位，下一次调用不受 busy 影响
+    ok 15 - loading 失败后状态复位，下一次调用不受 busy 影响
+      ---
+      duration_ms: 7.5005
+      type: 'test'
+      ...
+    # Subtest: ad.load() 返回非原生 thenable（then 同步抛错）→ resolve load_failed，不 reject，且释放 busy 锁
+    ok 16 - ad.load() 返回非原生 thenable（then 同步抛错）→ resolve load_failed，不 reject，且释放 busy 锁
+      ---
+      duration_ms: 3.8814
+      type: 'test'
+      ...
+    # Subtest: ad.load() 返回 then 读取即抛错的 getter 对象 → resolve load_failed 不抛
+    ok 17 - ad.load() 返回 then 读取即抛错的 getter 对象 → resolve load_failed 不抛
+      ---
+      duration_ms: 0.8328
+      type: 'test'
+      ...
+    # Subtest: ad.show() 返回非原生 thenable（then 同步抛错）→ resolve show_failed，不 reject，且释放 busy 锁
+    ok 18 - ad.show() 返回非原生 thenable（then 同步抛错）→ resolve show_failed，不 reject，且释放 busy 锁
+      ---
+      duration_ms: 2.1784
+      type: 'test'
+      ...
+    1..18
+ok 72 - 微信环境模拟：广告成功/失败分支
+  ---
+  duration_ms: 206.3426
+  type: 'suite'
+  ...
+# Subtest: 微信环境模拟：storage 与震动
+    # Subtest: createWxStorage 使用 wx.getStorageSync/setStorageSync/removeStorageSync
+    ok 1 - createWxStorage 使用 wx.getStorageSync/setStorageSync/removeStorageSync
+      ---
+      duration_ms: 4.7041
+      type: 'test'
+      ...
+    # Subtest: createWxStorage 包装异常：get 返回 null、set 不抛
+    ok 2 - createWxStorage 包装异常：get 返回 null、set 不抛
+      ---
+      duration_ms: 3.362
+      type: 'test'
+      ...
+    # Subtest: createWxStorage 在无 removeStorageSync 时用 setStorageSync(key, "") 降级清除
+    ok 3 - createWxStorage 在无 removeStorageSync 时用 setStorageSync(key, "") 降级清除
+      ---
+      duration_ms: 0.4516
+      type: 'test'
+      ...
+    # Subtest: createPlatformStorage 在微信环境返回 wx storage，并可与 SaveManager 配合
+    ok 4 - createPlatformStorage 在微信环境返回 wx storage，并可与 SaveManager 配合
+      ---
+      duration_ms: 0.9673
+      type: 'test'
+      ...
+    # Subtest: wx 对象被替换后（测试 mock 切换）缓存失效并重建广告实例
+    ok 5 - wx 对象被替换后（测试 mock 切换）缓存失效并重建广告实例
+      ---
+      duration_ms: 25.5554
+      type: 'test'
+      ...
+    # Subtest: vibrateShort 在微信环境调用 wx.vibrateShort；抛错时静默
+    ok 6 - vibrateShort 在微信环境调用 wx.vibrateShort；抛错时静默
+      ---
+      duration_ms: 0.9259
+      type: 'test'
+      ...
+    # Subtest: 通过 wechatAdapter.showRewardedVideo 走全局 wx 与默认配置（未配置 → not_configured）
+    ok 7 - 通过 wechatAdapter.showRewardedVideo 走全局 wx 与默认配置（未配置 → not_configured）
+      ---
+      duration_ms: 0.482
+      type: 'test'
+      ...
+    1..7
+ok 73 - 微信环境模拟：storage 与震动
+  ---
+  duration_ms: 37.6823
+  type: 'suite'
+  ...
+# Subtest: 广告位配置注入（configureAdUnitIds / setAdUnitIds / __TANCE_CONFIG__）
+    # Subtest: 默认 AD_UNIT_IDS 与 getAdUnitIds 全空；AD_PLACEMENTS 含三个场景
+    ok 1 - 默认 AD_UNIT_IDS 与 getAdUnitIds 全空；AD_PLACEMENTS 含三个场景
+      ---
+      duration_ms: 1.0101
+      type: 'test'
+      ...
+    # Subtest: configureAdUnitIds 注入后 getAdUnitIds 返回；空字符串/非字符串/未知 key 被忽略或清除
+    ok 2 - configureAdUnitIds 注入后 getAdUnitIds 返回；空字符串/非字符串/未知 key 被忽略或清除
+      ---
+      duration_ms: 0.867
+      type: 'test'
+      ...
+    # Subtest: setAdUnitIds 是 configureAdUnitIds 的别名；resetAdUnitIds 恢复默认全空
+    ok 3 - setAdUnitIds 是 configureAdUnitIds 的别名；resetAdUnitIds 恢复默认全空
+      ---
+      duration_ms: 0.4412
+      type: 'test'
+      ...
+    # Subtest: globalThis.__TANCE_CONFIG__.adUnitIds 可被读取；显式注入优先级更高；清除注入后回落到全局配置
+    ok 4 - globalThis.__TANCE_CONFIG__.adUnitIds 可被读取；显式注入优先级更高；清除注入后回落到全局配置
+      ---
+      duration_ms: 0.4397
+      type: 'test'
+      ...
+    # Subtest: __TANCE_CONFIG__ 非法（非对象 / adUnitIds 非对象）时安全返回空配置
+    ok 5 - __TANCE_CONFIG__ 非法（非对象 / adUnitIds 非对象）时安全返回空配置
+      ---
+      duration_ms: 0.4836
+      type: 'test'
+      ...
+    # Subtest: showRewardedVideo 未显式传 adUnitIds 时使用运行时注入的配置（非微信环境仍返回 unavailable）
+    ok 6 - showRewardedVideo 未显式传 adUnitIds 时使用运行时注入的配置（非微信环境仍返回 unavailable）
+      ---
+      duration_ms: 18.1376
+      type: 'test'
+      ...
+    # Subtest: 通过 __TANCE_CONFIG__ 注入后 wechatAdapter.showRewardedVideo 可使用（无需源码改动）
+    ok 7 - 通过 __TANCE_CONFIG__ 注入后 wechatAdapter.showRewardedVideo 可使用（无需源码改动）
+      ---
+      duration_ms: 12.2753
+      type: 'test'
+      ...
+    # Subtest: m2 显式 options.adUnitIds 含该 placement 的 key 时优先（显式空串 = 视为未配置，不回退 base）
+    ok 8 - m2 显式 options.adUnitIds 含该 placement 的 key 时优先（显式空串 = 视为未配置，不回退 base）
+      ---
+      duration_ms: 17.1051
+      type: 'test'
+      ...
+    1..8
+ok 74 - 广告位配置注入（configureAdUnitIds / setAdUnitIds / __TANCE_CONFIG__）
+  ---
+  duration_ms: 52.3723
+  type: 'suite'
+  ...
+# [WeChatAdapter] 激励视频加载失败: Error: load failed
+#     at Object.load (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:130:39)
+#     at C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:370:57
+#     at new Promise (<anonymous>)
+#     at showRewardedVideoWith (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:237:12)
+#     at showRewardedVideo (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:434:21)
+#     at TestContext.<anonymous> (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:283:68)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+#     at Test.postRun (node:internal/test_runner/test:1173:19)
+# [WeChatAdapter] 激励视频 load 异常: Error: load threw
+#     at Object.load (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:127:23)
+#     at C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:370:57
+#     at new Promise (<anonymous>)
+#     at showRewardedVideoWith (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:237:12)
+#     at showRewardedVideo (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:434:21)
+#     at TestContext.<anonymous> (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:292:68)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+#     at Test.postRun (node:internal/test_runner/test:1173:19)
+# [WeChatAdapter] 激励视频 show 失败: Error: show failed
+#     at Object.show (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:140:39)
+#     at doShow (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:354:34)
+#     at C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:380:21
+# [WeChatAdapter] 激励视频 show 异常: Error: show threw
+#     at Object.show (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:137:23)
+#     at doShow (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:354:34)
+#     at C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:380:21
+# [WeChatAdapter] 创建激励视频失败: Error: create boom
+#     at Object.createRewardedVideoAd (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:314:23)
+#     at getOrCreateAd (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:224:19)
+#     at C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:317:18
+#     at new Promise (<anonymous>)
+#     at showRewardedVideoWith (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:237:12)
+#     at showRewardedVideo (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:434:21)
+#     at TestContext.<anonymous> (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:317:80)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+# [WeChatAdapter] 激励视频出错: { errCode: 1004, errMsg: 'no advertisement' }
+# [WeChatAdapter] 激励视频出错: { errMsg: 'late error' }
+# [WeChatAdapter] 激励视频加载失败: Error: load failed
+#     at Object.load (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:130:39)
+#     at C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:370:57
+#     at new Promise (<anonymous>)
+#     at showRewardedVideoWith (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:237:12)
+#     at showRewardedVideo (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\platform\\WeChatAdapter.js:434:21)
+#     at TestContext.<anonymous> (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\platform.test.js:403:80)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+#     at Test.postRun (node:internal/test_runner/test:1173:19)
+# Subtest: 激励视频超时保护与切后台处理
+    # Subtest: 广告永不回调 onClose → 注入 timeoutMs 小值后 resolve {ok:false,reason:"timeout"} 并释放 busy 锁
+    ok 1 - 广告永不回调 onClose → 注入 timeoutMs 小值后 resolve {ok:false,reason:"timeout"} 并释放 busy 锁
+      ---
+      duration_ms: 3315.2243
+      type: 'test'
+      ...
+    # Subtest: 超时后迟到的 onClose 不再改变结果，也不抛错
+    ok 2 - 超时后迟到的 onClose 不再改变结果，也不抛错
+      ---
+      duration_ms: 15.2309
+      type: 'test'
+      ...
+    # Subtest: m1 超时后迟到的 load resolve 不再调用 ad.show()（show 次数为 0）
+    ok 3 - m1 超时后迟到的 load resolve 不再调用 ad.show()（show 次数为 0）
+      ---
+      duration_ms: 46.5653
+      type: 'test'
+      ...
+    # Subtest: m1 超时后迟到的 load reject 不再覆盖 timeout 结果，也不重复 resolve
+    ok 4 - m1 超时后迟到的 load reject 不再覆盖 timeout 结果，也不重复 resolve
+      ---
+      duration_ms: 30.3619
+      type: 'test'
+      ...
+    # Subtest: timeoutMs 缺省 / 非法值时使用 DEFAULT_AD_TIMEOUT_MS（18s）；非法值不导致立即超时
+    ok 5 - timeoutMs 缺省 / 非法值时使用 DEFAULT_AD_TIMEOUT_MS（18s）；非法值不导致立即超时
+      ---
+      duration_ms: 33.7412
+      type: 'test'
+      ...
+    # Subtest: 展示期间 wx.onHide/onShow 被登记并在结束后 offHide/offShow 移除（不改变结果）
+    ok 6 - 展示期间 wx.onHide/onShow 被登记并在结束后 offHide/offShow 移除（不改变结果）
+      ---
+      duration_ms: 16.5481
+      type: 'test'
+      ...
+    # Subtest: 展示期间 onHide 后超时 → 仍 resolve timeout 并清理 onHide/onShow（不残留监听）
+    ok 7 - 展示期间 onHide 后超时 → 仍 resolve timeout 并清理 onHide/onShow（不残留监听）
+      ---
+      duration_ms: 13.0762
+      type: 'test'
+      ...
+    # Subtest: wx 无 offHide/offShow 或 onHide 抛错时广告流程不受影响
+    ok 8 - wx 无 offHide/offShow 或 onHide 抛错时广告流程不受影响
+      ---
+      duration_ms: 14.3584
+      type: 'test'
+      ...
+    1..8
+ok 75 - 激励视频超时保护与切后台处理
+  ---
+  duration_ms: 3486.3856
+  type: 'suite'
+  ...
+# Subtest: onAppHide / onAppShow 生命周期包装
+    # Subtest: 微信环境：使用 wx.onHide/onShow 并可通过 offHide/offShow 取消订阅；回调异常被隔离
+    ok 1 - 微信环境：使用 wx.onHide/onShow 并可通过 offHide/offShow 取消订阅；回调异常被隔离
+      ---
+      duration_ms: 1.2453
+      type: 'test'
+      ...
+    # Subtest: 非微信环境 + document 可用：回退监听 visibilitychange（hidden→hide，visible→show）并可移除
+    ok 2 - 非微信环境 + document 可用：回退监听 visibilitychange（hidden→hide，visible→show）并可移除
+      ---
+      duration_ms: 0.6774
+      type: 'test'
+      ...
+    # Subtest: wx 无 onHide/onShow 且 document 不可用：返回空函数，不抛错
+    ok 3 - wx 无 onHide/onShow 且 document 不可用：返回空函数，不抛错
+      ---
+      duration_ms: 1.7947
+      type: 'test'
+      ...
+    # Subtest: wx.onHide 抛错时安全回退（document 不可用 → 空函数，不抛错）
+    ok 4 - wx.onHide 抛错时安全回退（document 不可用 → 空函数，不抛错）
+      ---
+      duration_ms: 0.5968
+      type: 'test'
+      ...
+    # Subtest: document.addEventListener 抛错时安全回退为空函数
+    ok 5 - document.addEventListener 抛错时安全回退为空函数
+      ---
+      duration_ms: 0.4872
+      type: 'test'
+      ...
+    1..5
+ok 76 - onAppHide / onAppShow 生命周期包装
+  ---
+  duration_ms: 5.1659
+  type: 'suite'
+  ...
+# Subtest: getSystemInfo 安全区与异常回退
+    # Subtest: 无 wx / wx 无窗口 API 时返回 null
+    ok 1 - 无 wx / wx 无窗口 API 时返回 null
+      ---
+      duration_ms: 0.5426
+      type: 'test'
+      ...
+    # Subtest: 优先使用 wx.getWindowInfo，并归一化 safeArea / 字段
+    ok 2 - 优先使用 wx.getWindowInfo，并归一化 safeArea / 字段
+      ---
+      duration_ms: 0.6016
+      type: 'test'
+      ...
+    # Subtest: getWindowInfo 不存在时回退 getSystemInfoSync；windowWidth 缺失时回退 screenWidth
+    ok 3 - getWindowInfo 不存在时回退 getSystemInfoSync；windowWidth 缺失时回退 screenWidth
+      ---
+      duration_ms: 0.3242
+      type: 'test'
+      ...
+    # Subtest: getWindowInfo 抛错时回退 getSystemInfoSync；两者都抛错返回 null 不抛
+    ok 4 - getWindowInfo 抛错时回退 getSystemInfoSync；两者都抛错返回 null 不抛
+      ---
+      duration_ms: 0.4907
+      type: 'test'
+      ...
+    # Subtest: safeArea 字段非法（非对象 / right<left / 非数字）时安全归一化为 null 或 0
+    ok 5 - safeArea 字段非法（非对象 / right<left / 非数字）时安全归一化为 null 或 0
+      ---
+      duration_ms: 0.6859
+      type: 'test'
+      ...
+    1..5
+ok 77 - getSystemInfo 安全区与异常回退
+  ---
+  duration_ms: 2.9109
+  type: 'suite'
+  ...
+# [SaveManager] 存档 JSON 损坏，已回退默认存档: SyntaxError: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+#     at JSON.parse (<anonymous>)
+#     at SaveManager.load (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\progression\\SaveManager.js:183:31)
+#     at C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\progression.test.js:147:49
+#     at getActual (node:assert:609:5)
+#     at Function.doesNotThrow (node:assert:777:32)
+#     at TestContext.<anonymous> (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\progression.test.js:147:26)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Test.start (node:internal/test_runner/test:944:17)
+#     at node:internal/test_runner/test:1440:71
+# [SaveManager] 存档 JSON 损坏，已回退默认存档: SyntaxError: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+#     at JSON.parse (<anonymous>)
+#     at SaveManager.load (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\assets\\scripts\\progression\\SaveManager.js:183:31)
+#     at TestContext.<anonymous> (C:\\Users\\EDY\\Desktop\\wxgame-base\\.test-build\\tests\\progression.test.js:148:40)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Test.start (node:internal/test_runner/test:944:17)
+#     at node:internal/test_runner/test:1440:71
+#     at node:internal/per_context/primordials:466:82
+#     at new Promise (<anonymous>)
+#     at new SafePromise (node:internal/per_context/primordials:435:3)
+# Subtest: SaveManager 读写（内存 Storage）
+    # Subtest: 空存储首次 load 返回默认存档并已落盘 key 正确
+    ok 1 - 空存储首次 load 返回默认存档并已落盘 key 正确
+      ---
+      duration_ms: 9.9469
+      type: 'test'
+      ...
+    # Subtest: getData 在未 load 时自动加载；addGold / spendGold 修改内存，save 后持久化
+    ok 2 - getData 在未 load 时自动加载；addGold / spendGold 修改内存，save 后持久化
+      ---
+      duration_ms: 0.7214
+      type: 'test'
+      ...
+    # Subtest: addGold 负数/非数忽略，结果不为负；spendGold 不足或负数返回 false 不扣款
+    ok 3 - addGold 负数/非数忽略，结果不为负；spendGold 不足或负数返回 false 不扣款
+      ---
+      duration_ms: 0.5988
+      type: 'test'
+      ...
+    # Subtest: reset 恢复默认并清空存储
+    ok 4 - reset 恢复默认并清空存储
+      ---
+      duration_ms: 0.8397
+      type: 'test'
+      ...
+    # Subtest: markLevelCleared：记录去重升序、更新 bestLevel、非法关卡忽略
+    ok 5 - markLevelCleared：记录去重升序、更新 bestLevel、非法关卡忽略
+      ---
+      duration_ms: 0.4516
+      type: 'test'
+      ...
+    # Subtest: addKills 累加非负整数，setUpgradeLevel clamp 到等级上限
+    ok 6 - addKills 累加非负整数，setUpgradeLevel clamp 到等级上限
+      ---
+      duration_ms: 0.5232
+      type: 'test'
+      ...
+    # Subtest: 原型键 id（toString / constructor / __proto__）不会污染 upgrades，也不会抛错
+    ok 7 - 原型键 id（toString / constructor / __proto__）不会污染 upgrades，也不会抛错
+      ---
+      duration_ms: 36.4248
+      type: 'test'
+      ...
+    # Subtest: markLevelCleared 后 save() 正确落盘（clearedLevels / bestLevel 可被新实例读回）
+    ok 8 - markLevelCleared 后 save() 正确落盘（clearedLevels / bestLevel 可被新实例读回）
+      ---
+      duration_ms: 1.4189
+      type: 'test'
+      ...
+    1..8
+ok 78 - SaveManager 读写（内存 Storage）
+  ---
+  duration_ms: 57.4405
+  type: 'suite'
+  ...
+# Subtest: SaveManager 损坏数据回退与校验
+    # Subtest: 损坏 JSON 回退默认存档，不抛异常
+    ok 1 - 损坏 JSON 回退默认存档，不抛异常
+      ---
+      duration_ms: 6.5625
+      type: 'test'
+      ...
+    # Subtest: 存储读/写抛异常时不崩溃，回退默认/返回 false
+    ok 2 - 存储读/写抛异常时不崩溃，回退默认/返回 false
+      ---
+      duration_ms: 1.2031
+      type: 'test'
+      ...
+    # Subtest: 字段缺失时用默认值补齐；部分字段合法则保留
+    ok 3 - 字段缺失时用默认值补齐；部分字段合法则保留
+      ---
+      duration_ms: 0.7649
+      type: 'test'
+      ...
+    # Subtest: 非法字段被校验/clamp：非数组/越界关卡/负金币/超上限升级/类型错误
+    ok 4 - 非法字段被校验/clamp：非数组/越界关卡/负金币/超上限升级/类型错误
+      ---
+      duration_ms: 0.8262
+      type: 'test'
+      ...
+    # Subtest: 非对象根值（null / 数组 / 字符串 / 数字）回退默认
+    ok 5 - 非对象根值（null / 数组 / 字符串 / 数字）回退默认
+      ---
+      duration_ms: 0.6575
+      type: 'test'
+      ...
+    # Subtest: boolean / 数组等非数字不被强转：true 不会变成 1，[2] 不会变成 2
+    ok 6 - boolean / 数组等非数字不被强转：true 不会变成 1，[2] 不会变成 2
+      ---
+      duration_ms: 0.4378
+      type: 'test'
+      ...
+    1..6
+ok 79 - SaveManager 损坏数据回退与校验
+  ---
+  duration_ms: 11.237
+  type: 'suite'
+  ...
+# Subtest: UpgradeManager 规则与价格
+    # Subtest: 第一版开放 3 项升级，定义与 sign.md 5.1 一致
+    ok 1 - 第一版开放 3 项升级，定义与 sign.md 5.1 一致
+      ---
+      duration_ms: 1.2581
+      type: 'test'
+      ...
+    # Subtest: getUpgradeCost 逐级价格正确，满级/未知/非法等级返回 null
+    ok 2 - getUpgradeCost 逐级价格正确，满级/未知/非法等级返回 null
+      ---
+      duration_ms: 0.7306
+      type: 'test'
+      ...
+    # Subtest: applyUpgrades：默认基础值（无升级）与 GameConfig 一致
+    ok 3 - applyUpgrades：默认基础值（无升级）与 GameConfig 一致
+      ---
+      duration_ms: 0.8135
+      type: 'test'
+      ...
+    # Subtest: applyUpgrades：攻击每级 +2（保留一位小数），生命每级 +1，间隔每级 -4%（保留三位小数）
+    ok 4 - applyUpgrades：攻击每级 +2（保留一位小数），生命每级 +1，间隔每级 -4%（保留三位小数）
+      ---
+      duration_ms: 0.6952
+      type: 'test'
+      ...
+    # Subtest: applyUpgrades：全满级组合 + 等级越界 clamp + 非法值按 0
+    ok 5 - applyUpgrades：全满级组合 + 等级越界 clamp + 非法值按 0
+      ---
+      duration_ms: 0.313
+      type: 'test'
+      ...
+    # Subtest: applyUpgrades：fireInterval 保底 0.2s（自定义基础间隔很小/为 0 时不越界）
+    ok 6 - applyUpgrades：fireInterval 保底 0.2s（自定义基础间隔很小/为 0 时不越界）
+      ---
+      duration_ms: 0.2302
+      type: 'test'
+      ...
+    # Subtest: getDefaultBaseStats 直接取自 GameConfig
+    ok 7 - getDefaultBaseStats 直接取自 GameConfig
+      ---
+      duration_ms: 0.1956
+      type: 'test'
+      ...
+    # Subtest: applyUpgrades 省略 baseStats 时使用 GameConfig 默认基础值
+    ok 8 - applyUpgrades 省略 baseStats 时使用 GameConfig 默认基础值
+      ---
+      duration_ms: 0.2371
+      type: 'test'
+      ...
+    # Subtest: UPGRADE_DEFS 及其 costs 已深冻结
+    ok 9 - UPGRADE_DEFS 及其 costs 已深冻结
+      ---
+      duration_ms: 1.2303
+      type: 'test'
+      ...
+    # Subtest: 原型键 id 对 getUpgradeDef / getMaxLevel / getUpgradeCost / isUpgradeId 不抛错且视为未知
+    ok 10 - 原型键 id 对 getUpgradeDef / getMaxLevel / getUpgradeCost / isUpgradeId 不抛错且视为未知
+      ---
+      duration_ms: 0.6261
+      type: 'test'
+      ...
+    1..10
+ok 80 - UpgradeManager 规则与价格
+  ---
+  duration_ms: 10.1442
+  type: 'suite'
+  ...
+# Subtest: SaveManager.upgrade / tryUpgrade 升级扣费与等级上限
+    # Subtest: 升级成功扣费、等级 +1 并自动落盘
+    ok 1 - 升级成功扣费、等级 +1 并自动落盘
+      ---
+      duration_ms: 0.7467
+      type: 'test'
+      ...
+    # Subtest: 金币不足时返回 not_enough_gold 且不扣费不升级
+    ok 2 - 金币不足时返回 not_enough_gold 且不扣费不升级
+      ---
+      duration_ms: 0.2963
+      type: 'test'
+      ...
+    # Subtest: 未知升级项返回 unknown_id
+    ok 3 - 未知升级项返回 unknown_id
+      ---
+      duration_ms: 0.2923
+      type: 'test'
+      ...
+    # Subtest: 可连续升到满级，总花费等于价格表之和；满级后返回 max_level 不再扣费
+    ok 4 - 可连续升到满级，总花费等于价格表之和；满级后返回 max_level 不再扣费
+      ---
+      duration_ms: 0.6572
+      type: 'test'
+      ...
+    # Subtest: expectedCost 与当前价格不符时拒绝（invalid_cost）
+    ok 5 - expectedCost 与当前价格不符时拒绝（invalid_cost）
+      ---
+      duration_ms: 0.286
+      type: 'test'
+      ...
+    # Subtest: tryUpgrade 直接修改传入的 save（纯规则，不依赖 Storage）
+    ok 6 - tryUpgrade 直接修改传入的 save（纯规则，不依赖 Storage）
+      ---
+      duration_ms: 0.3057
+      type: 'test'
+      ...
+    # Subtest: 存档中的升级等级经 applyUpgrades 得到派生属性（端到端）
+    ok 7 - 存档中的升级等级经 applyUpgrades 得到派生属性（端到端）
+      ---
+      duration_ms: 0.2736
+      type: 'test'
+      ...
+    1..7
+ok 81 - SaveManager.upgrade / tryUpgrade 升级扣费与等级上限
+  ---
+  duration_ms: 3.3622
+  type: 'suite'
+  ...
+# Subtest: 逐发弹道归因事件
+    # Subtest: 用稳定 projectileId 关联出生、碰撞、伤害、销毁和击杀
+    ok 1 - 用稳定 projectileId 关联出生、碰撞、伤害、销毁和击杀
+      ---
+      duration_ms: 26.034
+      type: 'test'
+      ...
+    1..1
+ok 82 - 逐发弹道归因事件
+  ---
+  duration_ms: 28.1256
+  type: 'suite'
+  ...
+# Subtest: C 组全候选决策 trace
+    # Subtest: 每个目标决策记录 12 个角度且不改变原选择结果
+    ok 1 - 每个目标决策记录 12 个角度且不改变原选择结果
+      ---
+      duration_ms: 12.016
+      type: 'test'
+      ...
+    # Subtest: 实验覆盖接口只在显式调用时强制角度，不修改评分
+    ok 2 - 实验覆盖接口只在显式调用时强制角度，不修改评分
+      ---
+      duration_ms: 5.3338
+      type: 'test'
+      ...
+    1..2
+ok 83 - C 组全候选决策 trace
+  ---
+  duration_ms: 17.7517
+  type: 'suite'
+  ...
+# Subtest: reflectVelocity 反射速度
+    # Subtest: 垂直入射 (1,0) 撞法线 (-1,0) 应得到 (-1,0)
+    ok 1 - 垂直入射 (1,0) 撞法线 (-1,0) 应得到 (-1,0)
+      ---
+      duration_ms: 2.0098
+      type: 'test'
+      ...
+    # Subtest: 45° 镜面：水平入射 (1,0) 撞法线 (√2/2,√2/2) 应得到 (0,-1)
+    ok 2 - 45° 镜面：水平入射 (1,0) 撞法线 (√2/2,√2/2) 应得到 (0,-1)
+      ---
+      duration_ms: 2.4491
+      type: 'test'
+      ...
+    # Subtest: 速度大小守恒（任意方向入射 + 单位法线）
+    ok 3 - 速度大小守恒（任意方向入射 + 单位法线）
+      ---
+      duration_ms: 0.9505
+      type: 'test'
+      ...
+    # Subtest: 不改变切向分量，只反转法向分量
+    ok 4 - 不改变切向分量，只反转法向分量
+      ---
+      duration_ms: 0.6548
+      type: 'test'
+      ...
+    1..4
+ok 84 - reflectVelocity 反射速度
+  ---
+  duration_ms: 8.6424
+  type: 'suite'
+  ...
+# Subtest: circleVsMirror 圆与旋转矩形碰撞
+    # Subtest: 圆在水平镜面上方 (0,-20) 半径 5 未命中
+    ok 1 - 圆在水平镜面上方 (0,-20) 半径 5 未命中
+      ---
+      duration_ms: 3.5391
+      type: 'test'
+      ...
+    # Subtest: 圆 (0,-6) 半径 5 命中，法线朝 (0,-1)，接触点为 (0,-4)
+    ok 2 - 圆 (0,-6) 半径 5 命中，法线朝 (0,-1)，接触点为 (0,-4)
+      ---
+      duration_ms: 0.6686
+      type: 'test'
+      ...
+    # Subtest: 圆在镜面右端点外侧命中时法线朝向圆心
+    ok 3 - 圆在镜面右端点外侧命中时法线朝向圆心
+      ---
+      duration_ms: 0.6039
+      type: 'test'
+      ...
+    # Subtest: 圆在矩形内部时法线朝最近的边
+    ok 4 - 圆在矩形内部时法线朝最近的边
+      ---
+      duration_ms: 1.9721
+      type: 'test'
+      ...
+    # Subtest: 旋转 90° 后：长边沿 y 轴，右侧 (6,0) 半径 5 命中且法线朝 (1,0)
+    ok 5 - 旋转 90° 后：长边沿 y 轴，右侧 (6,0) 半径 5 命中且法线朝 (1,0)
+      ---
+      duration_ms: 0.9661
+      type: 'test'
+      ...
+    # Subtest: 旋转 90° 后：长边沿 y 轴，右侧 (20,0) 与长边端点外侧 (0,-80) 均未命中
+    ok 6 - 旋转 90° 后：长边沿 y 轴，右侧 (20,0) 与长边端点外侧 (0,-80) 均未命中
+      ---
+      duration_ms: 2.5269
+      type: 'test'
+      ...
+    # Subtest: 旋转 90° 后：长边端点外侧 (3,-73) 半径 5 命中，法线朝 (0,-1)
+    ok 7 - 旋转 90° 后：长边端点外侧 (3,-73) 半径 5 命中，法线朝 (0,-1)
+      ---
+      duration_ms: 0.4635
+      type: 'test'
+      ...
+    # Subtest: 圆在旋转 90° 后的矩形内部：法线朝最近边（世界 +x 方向）
+    ok 8 - 圆在旋转 90° 后的矩形内部：法线朝最近边（世界 +x 方向）
+      ---
+      duration_ms: 0.509
+      type: 'test'
+      ...
+    # Subtest: 相切（距离恰好等于半径）算命中
+    ok 9 - 相切（距离恰好等于半径）算命中
+      ---
+      duration_ms: 0.2367
+      type: 'test'
+      ...
+    # Subtest: 未命中时 normal/contact 为 0
+    ok 10 - 未命中时 normal/contact 为 0
+      ---
+      duration_ms: 1.6152
+      type: 'test'
+      ...
+    1..10
+ok 85 - circleVsMirror 圆与旋转矩形碰撞
+  ---
+  duration_ms: 14.5305
+  type: 'suite'
+  ...
+# Subtest: pushOutAlongNormal 沿法线推出
+    # Subtest: 推出后圆心到镜面距离 >= radius + 0.5（默认余量）
+    ok 1 - 推出后圆心到镜面距离 >= radius + 0.5（默认余量）
+      ---
+      duration_ms: 0.5231
+      type: 'test'
+      ...
+    # Subtest: 推出后不再与镜面重叠（用原半径检测应为未命中）
+    ok 2 - 推出后不再与镜面重叠（用原半径检测应为未命中）
+      ---
+      duration_ms: 0.222
+      type: 'test'
+      ...
+    # Subtest: 自定义余量 / 自定义半径时仍满足距离 >= radius + margin
+    ok 3 - 自定义余量 / 自定义半径时仍满足距离 >= radius + margin
+      ---
+      duration_ms: 0.2958
+      type: 'test'
+      ...
+    # Subtest: 旋转 90° 镜面命中后推出点位于远端且距离达标
+    ok 4 - 旋转 90° 镜面命中后推出点位于远端且距离达标
+      ---
+      duration_ms: 3.87
+      type: 'test'
+      ...
+    # Subtest: 密集采样：各种入射位置与角度推出后都满足距离 >= radius + 0.5
+    ok 5 - 密集采样：各种入射位置与角度推出后都满足距离 >= radius + 0.5
+      ---
+      duration_ms: 1.3687
+      type: 'test'
+      ...
+    1..5
+ok 86 - pushOutAlongNormal 沿法线推出
+  ---
+  duration_ms: 6.8114
+  type: 'suite'
+  ...
+# Subtest: getV1Skills / getUpgradableSkills
+    # Subtest: getV1Skills 正好 10 个且全部 v1=true
+    ok 1 - getV1Skills 正好 10 个且全部 v1=true
+      ---
+      duration_ms: 3.5829
+      type: 'test'
+      ...
+    # Subtest: owned 为空时，可选池正好是 v1 的 10 个技能
+    ok 2 - owned 为空时，可选池正好是 v1 的 10 个技能
+      ---
+      duration_ms: 1.9793
+      type: 'test'
+      ...
+    # Subtest: v1=false 的技能即使未满级也不在可选池中
+    ok 3 - v1=false 的技能即使未满级也不在可选池中
+      ---
+      duration_ms: 0.3913
+      type: 'test'
+      ...
+    # Subtest: 已满级或超过 maxLevel 的技能被排除
+    ok 4 - 已满级或超过 maxLevel 的技能被排除
+      ---
+      duration_ms: 0.3554
+      type: 'test'
+      ...
+    # Subtest: 等级非法值（负数/小数/NaN）按 0 处理，未开始叠加仍可选
+    ok 5 - 等级非法值（负数/小数/NaN）按 0 处理，未开始叠加仍可选
+      ---
+      duration_ms: 0.4327
+      type: 'test'
+      ...
+    # Subtest: isSkillMaxed 判断正确
+    ok 6 - isSkillMaxed 判断正确
+      ---
+      duration_ms: 0.3088
+      type: 'test'
+      ...
+    1..6
+ok 87 - getV1Skills / getUpgradableSkills
+  ---
+  duration_ms: 10.3594
+  type: 'suite'
+  ...
+# Subtest: rollSkillChoices 确定性抽取
+    # Subtest: 默认抽取 3 个，不重复，且全部来自 v1 未满级池
+    ok 1 - 默认抽取 3 个，不重复，且全部来自 v1 未满级池
+      ---
+      duration_ms: 1.2485
+      type: 'test'
+      ...
+    # Subtest: 不传 count 时默认 count=3；不传 rng 时使用 Math.random 仍返回 3 个不重复
+    ok 2 - 不传 count 时默认 count=3；不传 rng 时使用 Math.random 仍返回 3 个不重复
+      ---
+      duration_ms: 0.9993
+      type: 'test'
+      ...
+    # Subtest: 注入固定 rng=0 时按候选池顺序取前 3 个，且不重复
+    ok 3 - 注入固定 rng=0 时按候选池顺序取前 3 个，且不重复
+      ---
+      duration_ms: 0.6313
+      type: 'test'
+      ...
+    # Subtest: 注入 rng 接近 1 时选中候选池最后一个，第二轮选倒数第二个（不重复）
+    ok 4 - 注入 rng 接近 1 时选中候选池最后一个，第二轮选倒数第二个（不重复）
+      ---
+      duration_ms: 0.6157
+      type: 'test'
+      ...
+    # Subtest: rng 返回 1 时也不越界（落在最后一个元素）
+    ok 5 - rng 返回 1 时也不越界（落在最后一个元素）
+      ---
+      duration_ms: 0.2535
+      type: 'test'
+      ...
+    # Subtest: rng 返回非法值 NaN 时按 0 处理不崩溃
+    ok 6 - rng 返回非法值 NaN 时按 0 处理不崩溃
+      ---
+      duration_ms: 1.6482
+      type: 'test'
+      ...
+    # Subtest: 已满级技能不会出现在结果中
+    ok 7 - 已满级技能不会出现在结果中
+      ---
+      duration_ms: 0.5972
+      type: 'test'
+      ...
+    # Subtest: 可选不足 3 个时返回实际数量（2 个、1 个）
+    ok 8 - 可选不足 3 个时返回实际数量（2 个、1 个）
+      ---
+      duration_ms: 0.3671
+      type: 'test'
+      ...
+    # Subtest: 满级池为空时返回 []
+    ok 9 - 满级池为空时返回 []
+      ---
+      duration_ms: 0.2952
+      type: 'test'
+      ...
+    # Subtest: count=0 或负数时返回 []
+    ok 10 - count=0 或负数时返回 []
+      ---
+      duration_ms: 0.3411
+      type: 'test'
+      ...
+    # Subtest: count 大于候选数时返回全部候选（10 个），顺序随机但不重复
+    ok 11 - count 大于候选数时返回全部候选（10 个），顺序随机但不重复
+      ---
+      duration_ms: 0.488
+      type: 'test'
+      ...
+    1..11
+ok 88 - rollSkillChoices 确定性抽取
+  ---
+  duration_ms: 9.8865
+  type: 'suite'
+  ...
+# Subtest: rollSkillChoices 稀有度权重
+    # Subtest: 权重边界：rng 落在 common 的权重区间内选中对应技能，区间起点边界正确
+    ok 1 - 权重边界：rng 落在 common 的权重区间内选中对应技能，区间起点边界正确
+      ---
+      duration_ms: 0.3718
+      type: 'test'
+      ...
+    # Subtest: 权重边界：rare 区间（30 宽）选中对应稀有技能，epic 区间（各 10 宽）选中史诗技能
+    ok 2 - 权重边界：rare 区间（30 宽）选中对应稀有技能，epic 区间（各 10 宽）选中史诗技能
+      ---
+      duration_ms: 0.3339
+      type: 'test'
+      ...
+    # Subtest: 候选池中各稀有度总权重按 RARITY_WEIGHT 计算（统计 6000 次单选，频率近似权重比例）
+    ok 3 - 候选池中各稀有度总权重按 RARITY_WEIGHT 计算（统计 6000 次单选，频率近似权重比例）
+      ---
+      duration_ms: 38.248
+      type: 'test'
+      ...
+    # Subtest: 单个技能被抽中的概率与其稀有度权重成正比（common 技能远高于 epic 技能）
+    ok 4 - 单个技能被抽中的概率与其稀有度权重成正比（common 技能远高于 epic 技能）
+      ---
+      duration_ms: 21.6664
+      type: 'test'
+      ...
+    1..4
+ok 89 - rollSkillChoices 稀有度权重
+  ---
+  duration_ms: 61.0445
+  type: 'suite'
+  ...
+# Subtest: computeSkillModifiers 单技能派生
+    # Subtest: 未拥有任何技能时全部字段为 0
+    ok 1 - 未拥有任何技能时全部字段为 0
+      ---
+      duration_ms: 2.2522
+      type: 'test'
+      ...
+    # Subtest: strong_bullet：1/2/3 级 attackBonus 为 0.2/0.4/0.6
+    ok 2 - strong_bullet：1/2/3 级 attackBonus 为 0.2/0.4/0.6
+      ---
+      duration_ms: 0.7994
+      type: 'test'
+      ...
+    # Subtest: rapid_bullet：intervalReduction = 1 - 0.88^level（乘法叠加）
+    ok 3 - rapid_bullet：intervalReduction = 1 - 0.88^level（乘法叠加）
+      ---
+      duration_ms: 0.3477
+      type: 'test'
+      ...
+    # Subtest: pierce_bullet：extraPierce 为 1/2/3
+    ok 4 - pierce_bullet：extraPierce 为 1/2/3
+      ---
+      duration_ms: 0.3025
+      type: 'test'
+      ...
+    # Subtest: split_bullet：1 级 splitCount=1 / 0.6，2 级 splitCount=2 / 0.6
+    ok 5 - split_bullet：1 级 splitCount=1 / 0.6，2 级 splitCount=2 / 0.6
+      ---
+      duration_ms: 0.3073
+      type: 'test'
+      ...
+    # Subtest: explosive_bullet：1 级 60px/0.5，2 级 90px/0.8
+    ok 6 - explosive_bullet：1 级 60px/0.5，2 级 90px/0.8
+      ---
+      duration_ms: 0.2678
+      type: 'test'
+      ...
+    # Subtest: chain_lightning：1 级 1 目标/0.4/180px，2 级 2 目标/0.6/180px
+    ok 7 - chain_lightning：1 级 1 目标/0.4/180px，2 级 2 目标/0.6/180px
+      ---
+      duration_ms: 0.6074
+      type: 'test'
+      ...
+    # Subtest: bounce_up：extraBounces 为 1/2/3
+    ok 8 - bounce_up：extraBounces 为 1/2/3
+      ---
+      duration_ms: 0.5815
+      type: 'test'
+      ...
+    # Subtest: reflect_damage：reflectDamageBonus = 1.15^level - 1（乘法叠加）
+    ok 9 - reflect_damage：reflectDamageBonus = 1.15^level - 1（乘法叠加）
+      ---
+      duration_ms: 0.7955
+      type: 'test'
+      ...
+    # Subtest: crit_up：critRateBonus 为 0.06/0.12/0.18
+    ok 10 - crit_up：critRateBonus 为 0.06/0.12/0.18
+      ---
+      duration_ms: 1.4015
+      type: 'test'
+      ...
+    # Subtest: crit_damage：critMultiplierBonus 为 0.4/0.8/1.2
+    ok 11 - crit_damage：critMultiplierBonus 为 0.4/0.8/1.2
+      ---
+      duration_ms: 0.5081
+      type: 'test'
+      ...
+    # Subtest: multi_shot：1 级 extraShots=1/spreadDeg=10，2 级 2/12
+    ok 12 - multi_shot：1 级 extraShots=1/spreadDeg=10，2 级 2/12
+      ---
+      duration_ms: 0.3891
+      type: 'test'
+      ...
+    # Subtest: boomerang：boomerangCount=1，boomerangDelaySec=0.8
+    ok 13 - boomerang：boomerangCount=1，boomerangDelaySec=0.8
+      ---
+      duration_ms: 0.2443
+      type: 'test'
+      ...
+    # Subtest: 每个技能单独拥有 1 级时只有对应字段非 0（其余 11 个技能字段保持 0）
+    ok 14 - 每个技能单独拥有 1 级时只有对应字段非 0（其余 11 个技能字段保持 0）
+      ---
+      duration_ms: 0.7019
+      type: 'test'
+      ...
+    1..14
+ok 90 - computeSkillModifiers 单技能派生
+  ---
+  duration_ms: 17.0814
+  type: 'suite'
+  ...
+# Subtest: computeSkillModifiers 叠加、边界与非法输入
+    # Subtest: v1 技能（除 rapid_bullet、crit_damage 外的 10 个 v1 技能）同时满级时逐字段正确派生
+    ok 1 - v1 技能（除 rapid_bullet、crit_damage 外的 10 个 v1 技能）同时满级时逐字段正确派生
+      ---
+      duration_ms: 0.4959
+      type: 'test'
+      ...
+    # Subtest: 全部 12 个技能同时满级：叠加结果等于各技能独立满级结果的并集
+    ok 2 - 全部 12 个技能同时满级：叠加结果等于各技能独立满级结果的并集
+      ---
+      duration_ms: 0.3162
+      type: 'test'
+      ...
+    # Subtest: 多技能叠加：strong_bullet + rapid_bullet + crit_up + multi_shot 互不干扰
+    ok 3 - 多技能叠加：strong_bullet + rapid_bullet + crit_up + multi_shot 互不干扰
+      ---
+      duration_ms: 0.3086
+      type: 'test'
+      ...
+    # Subtest: 等级超过 maxLevel 时 clamp 到 maxLevel
+    ok 4 - 等级超过 maxLevel 时 clamp 到 maxLevel
+      ---
+      duration_ms: 0.2375
+      type: 'test'
+      ...
+    # Subtest: 等级向下取整（2.9 视为 2 级）
+    ok 5 - 等级向下取整（2.9 视为 2 级）
+      ---
+      duration_ms: 0.3177
+      type: 'test'
+      ...
+    # Subtest: 非法值（负数 / NaN / Infinity / 字符串 / 布尔 / null）按 0 处理
+    ok 6 - 非法值（负数 / NaN / Infinity / 字符串 / 布尔 / null）按 0 处理
+      ---
+      duration_ms: 2.0638
+      type: 'test'
+      ...
+    # Subtest: 数字字符串 / 布尔值不会被隐式转换（true → 1、'2' → 2 均视为非法按 0）
+    ok 7 - 数字字符串 / 布尔值不会被隐式转换（true → 1、'2' → 2 均视为非法按 0）
+      ---
+      duration_ms: 2.9279
+      type: 'test'
+      ...
+    # Subtest: 未知 skill id 被忽略，不产生任何字段
+    ok 8 - 未知 skill id 被忽略，不产生任何字段
+      ---
+      duration_ms: 1.0872
+      type: 'test'
+      ...
+    # Subtest: 原型键（__proto__ / toString / constructor / hasOwnProperty）不会生效，也不抛错
+    ok 9 - 原型键（__proto__ / toString / constructor / hasOwnProperty）不会生效，也不抛错
+      ---
+      duration_ms: 0.8689
+      type: 'test'
+      ...
+    1..9
+ok 91 - computeSkillModifiers 叠加、边界与非法输入
+  ---
+  duration_ms: 9.6005
+  type: 'suite'
+  ...
+# Subtest: SkillManager 状态管理
+    # Subtest: 构造时可传初始状态；getOwned 返回副本，修改副本不影响内部
+    ok 1 - 构造时可传初始状态；getOwned 返回副本，修改副本不影响内部
+      ---
+      duration_ms: 0.9237
+      type: 'test'
+      ...
+    # Subtest: 构造时非法等级/未知 id/原型键被规整与忽略
+    ok 2 - 构造时非法等级/未知 id/原型键被规整与忽略
+      ---
+      duration_ms: 0.3275
+      type: 'test'
+      ...
+    # Subtest: getLevel：未知 id 返回 0
+    ok 3 - getLevel：未知 id 返回 0
+      ---
+      duration_ms: 0.1957
+      type: 'test'
+      ...
+    # Subtest: addOrLevelUp：逐级提升并返回新等级；未知 id 返回 0；满级后返回当前等级
+    ok 4 - addOrLevelUp：逐级提升并返回新等级；未知 id 返回 0；满级后返回当前等级
+      ---
+      duration_ms: 0.1927
+      type: 'test'
+      ...
+    # Subtest: canUpgrade：未满级为 true，满级/未知/原型键为 false
+    ok 5 - canUpgrade：未满级为 true，满级/未知/原型键为 false
+      ---
+      duration_ms: 0.2614
+      type: 'test'
+      ...
+    # Subtest: getModifiers：初始缓存正确，升级后失效并重算
+    ok 6 - getModifiers：初始缓存正确，升级后失效并重算
+      ---
+      duration_ms: 0.2974
+      type: 'test'
+      ...
+    # Subtest: getChoices：只从 v1 未满级技能中抽取且不重复；注入 rng 时确定性
+    ok 7 - getChoices：只从 v1 未满级技能中抽取且不重复；注入 rng 时确定性
+      ---
+      duration_ms: 1.1499
+      type: 'test'
+      ...
+    # Subtest: getChoices：满级的 v1 技能不再出现在候选中；全部满级时返回空数组
+    ok 8 - getChoices：满级的 v1 技能不再出现在候选中；全部满级时返回空数组
+      ---
+      duration_ms: 0.351
+      type: 'test'
+      ...
+    # Subtest: getChoices 结果元素是 SKILLS 中的冻结定义对象
+    ok 9 - getChoices 结果元素是 SKILLS 中的冻结定义对象
+      ---
+      duration_ms: 0.2229
+      type: 'test'
+      ...
+    1..9
+ok 92 - SkillManager 状态管理
+  ---
+  duration_ms: 4.4214
+  type: 'suite'
+  ...
+# Subtest: 威胁拦截几何估算
+    # Subtest: 对 S3 下行敌人给出 135° 拦截时间，对水平反射角给出不可达结果
+    ok 1 - 对 S3 下行敌人给出 135° 拦截时间，对水平反射角给出不可达结果
+      ---
+      duration_ms: 4.3068
+      type: 'test'
+      ...
+    1..1
+ok 93 - 威胁拦截几何估算
+  ---
+  duration_ms: 8.8944
+  type: 'suite'
+  ...
+# Subtest: 威胁策略决策日志
+    # Subtest: 当前角度不可拦截时选择几何上更早的角度，并记录目标、评分和原因
+    ok 1 - 当前角度不可拦截时选择几何上更早的角度，并记录目标、评分和原因
+      ---
+      duration_ms: 15.5919
+      type: 'test'
+      ...
+    # Subtest: 固定135策略不会因为威胁评分而旋转
+    ok 2 - 固定135策略不会因为威胁评分而旋转
+      ---
+      duration_ms: 1.4063
+      type: 'test'
+      ...
+    # Subtest: 同一平行模拟的决策序列可复现
+    ok 3 - 同一平行模拟的决策序列可复现
+      ---
+      duration_ms: 45.1648
+      type: 'test'
+      ...
+    # Subtest: 只使用当前快照：没有存活敌人时记录 no-target，不读取未来出生
+    ok 4 - 只使用当前快照：没有存活敌人时记录 no-target，不读取未来出生
+      ---
+      duration_ms: 0.9831
+      type: 'test'
+      ...
+    1..4
+ok 94 - 威胁策略决策日志
+  ---
+  duration_ms: 63.9198
+  type: 'suite'
+  ...
+# Subtest: 敌人首次受击和漏怪路径统计
+    # Subtest: 记录首次受击、击杀剩余路径和漏怪剩余路径
+    ok 1 - 记录首次受击、击杀剩余路径和漏怪剩余路径
+      ---
+      duration_ms: 1.88
+      type: 'test'
+      ...
+    # Subtest: 漏怪时写入终点剩余路径 0 和漏怪时间
+    ok 2 - 漏怪时写入终点剩余路径 0 和漏怪时间
+      ---
+      duration_ms: 1.2532
+      type: 'test'
+      ...
+    1..2
+ok 95 - 敌人首次受击和漏怪路径统计
+  ---
+  duration_ms: 3.7893
+  type: 'suite'
+  ...
+# Subtest: v2 炮塔攻击参数
+    # Subtest: rapid 与 heavy 的 Lv1-Lv3 有真实且不同的攻击参数
+    ok 1 - rapid 与 heavy 的 Lv1-Lv3 有真实且不同的攻击参数
+      ---
+      duration_ms: 3.59
+      type: 'test'
+      ...
+    # Subtest: 覆盖参数不会修改默认 profile，非法参数会抛错
+    ok 2 - 覆盖参数不会修改默认 profile，非法参数会抛错
+      ---
+      duration_ms: 1.0143
+      type: 'test'
+      ...
+    1..2
+ok 96 - v2 炮塔攻击参数
+  ---
+  duration_ms: 7.7088
+  type: 'suite'
+  ...
+# Subtest: v2 炮塔索敌与冷却
+    # Subtest: 选择射程内剩余路径最短的有效敌人
+    ok 1 - 选择射程内剩余路径最短的有效敌人
+      ---
+      duration_ms: 1.2044
+      type: 'test'
+      ...
+    # Subtest: 已死亡或已漏怪敌人不会成为目标
+    ok 2 - 已死亡或已漏怪敌人不会成为目标
+      ---
+      duration_ms: 0.2415
+      type: 'test'
+      ...
+    # Subtest: 每座炮塔独立冷却，同一帧不会重复发射
+    ok 3 - 每座炮塔独立冷却，同一帧不会重复发射
+      ---
+      duration_ms: 0.8547
+      type: 'test'
+      ...
+    # Subtest: 大 dt 不会无限补发，单帧发射批次有上限
+    ok 4 - 大 dt 不会无限补发，单帧发射批次有上限
+      ---
+      duration_ms: 0.5279
+      type: 'test'
+      ...
+    # Subtest: 移除或合成旧 UID 后，旧炮塔立即停止发射
+    ok 5 - 移除或合成旧 UID 后，旧炮塔立即停止发射
+      ---
+      duration_ms: 0.3208
+      type: 'test'
+      ...
+    1..5
+ok 97 - v2 炮塔索敌与冷却
+  ---
+  duration_ms: 3.8531
+  type: 'suite'
+  ...
+# Subtest: v2 炮塔战斗接入
+    # Subtest: 直接命中、伤害、击杀、敌人类型和命中率进入统计
+    ok 1 - 直接命中、伤害、击杀、敌人类型和命中率进入统计
+      ---
+      duration_ms: 10.2554
+      type: 'test'
+      ...
+    # Subtest: 重炮 Lv2 的附加范围伤害归属于同一炮塔且不计入直接命中
+    ok 2 - 重炮 Lv2 的附加范围伤害归属于同一炮塔且不计入直接命中
+      ---
+      duration_ms: 1.8606
+      type: 'test'
+      ...
+    # Subtest: 漏怪按波次记录；手动固定序列使用 wave=0
+    ok 3 - 漏怪按波次记录；手动固定序列使用 wave=0
+      ---
+      duration_ms: 1.0248
+      type: 'test'
+      ...
+    # Subtest: 合成移除旧 UID 后，已发射子弹仍保留旧来源并完成伤害归因
+    ok 4 - 合成移除旧 UID 后，已发射子弹仍保留旧来源并完成伤害归因
+      ---
+      duration_ms: 20.8166
+      type: 'test'
+      ...
+    # Subtest: 部署位贡献可按 slotId 聚合
+    ok 5 - 部署位贡献可按 slotId 聚合
+      ---
+      duration_ms: 3.7404
+      type: 'test'
+      ...
+    1..5
+ok 98 - v2 炮塔战斗接入
+  ---
+  duration_ms: 38.2979
+  type: 'suite'
+  ...
+# Subtest: v2 炮塔领域层
+    # Subtest: 1. 固定种子下招募随机结果可复现
+    ok 1 - 1. 固定种子下招募随机结果可复现
+      ---
+      duration_ms: 5.4223
+      type: 'test'
+      ...
+    # Subtest: 2. 能量充足和不足都有明确结果，不足时不扣费
+    ok 2 - 2. 能量充足和不足都有明确结果，不足时不扣费
+      ---
+      duration_ms: 0.9072
+      type: 'test'
+      ...
+    # Subtest: 3. 招募费用按所选炮塔类型正确扣除
+    ok 3 - 3. 招募费用按所选炮塔类型正确扣除
+      ---
+      duration_ms: 0.6286
+      type: 'test'
+      ...
+    # Subtest: 4. 取消招募不扣费且记录取消状态
+    ok 4 - 4. 取消招募不扣费且记录取消状态
+      ---
+      duration_ms: 0.7252
+      type: 'test'
+      ...
+    # Subtest: 5. 三选一选项均为有效类型和配置费用
+    ok 5 - 5. 三选一选项均为有效类型和配置费用
+      ---
+      duration_ms: 5.342
+      type: 'test'
+      ...
+    # Subtest: 6. 重复炮塔可以正常进入库存
+    ok 6 - 6. 重复炮塔可以正常进入库存
+      ---
+      duration_ms: 0.9033
+      type: 'test'
+      ...
+    # Subtest: 7. 炮塔 UID 全局唯一且销毁后不复用
+    ok 7 - 7. 炮塔 UID 全局唯一且销毁后不复用
+      ---
+      duration_ms: 2.5666
+      type: 'test'
+      ...
+    # Subtest: 8. 三个部署位可以占用、查询和释放
+    ok 8 - 8. 三个部署位可以占用、查询和释放
+      ---
+      duration_ms: 1.7896
+      type: 'test'
+      ...
+    # Subtest: 9. 重复部署、占用槽位和部署不存在炮塔均被拒绝
+    ok 9 - 9. 重复部署、占用槽位和部署不存在炮塔均被拒绝
+      ---
+      duration_ms: 2.7123
+      type: 'test'
+      ...
+    # Subtest: 10. 不同类型炮塔不能合成
+    ok 10 - 10. 不同类型炮塔不能合成
+      ---
+      duration_ms: 1.7656
+      type: 'test'
+      ...
+    # Subtest: 11. 不同等级炮塔不能合成
+    ok 11 - 11. 不同等级炮塔不能合成
+      ---
+      duration_ms: 0.4378
+      type: 'test'
+      ...
+    # Subtest: 12. Lv3 炮塔不能继续合成
+    ok 12 - 12. Lv3 炮塔不能继续合成
+      ---
+      duration_ms: 0.2836
+      type: 'test'
+      ...
+    # Subtest: 13. 库存与已部署炮塔可以混合合成，并释放/继承槽位
+    ok 13 - 13. 库存与已部署炮塔可以混合合成，并释放/继承槽位
+      ---
+      duration_ms: 3.4559
+      type: 'test'
+      ...
+    # Subtest: 14. 所有合成失败均不改变原始数据
+    ok 14 - 14. 所有合成失败均不改变原始数据
+      ---
+      duration_ms: 0.4252
+      type: 'test'
+      ...
+    # Subtest: 15. 合成后两个旧 UID 失效，新 UID 有效且等级提升
+    ok 15 - 15. 合成后两个旧 UID 失效，新 UID 有效且等级提升
+      ---
+      duration_ms: 0.4093
+      type: 'test'
+      ...
+    # Subtest: 16. 固定种子下完整招募、部署和合成流程可复现
+    ok 16 - 16. 固定种子下完整招募、部署和合成流程可复现
+      ---
+      duration_ms: 2.0617
+      type: 'test'
+      ...
+    # Subtest: 额外：v2 开关默认关闭，显式参数才打开领域层
+    ok 17 - 额外：v2 开关默认关闭，显式参数才打开领域层
+      ---
+      duration_ms: 1.0654
+      type: 'test'
+      ...
+    1..17
+ok 99 - v2 炮塔领域层
+  ---
+  duration_ms: 34.9697
+  type: 'suite'
+  ...
+# Subtest: TutorialConfig 新手引导步骤
+    # Subtest: 第 1 关首次进入：旋转前显示 rotate_mirror，旋转后显示 auto_fire，第 2 波显示 skill_choice，选技能后显示 clear_all
+    ok 1 - 第 1 关首次进入：旋转前显示 rotate_mirror，旋转后显示 auto_fire，第 2 波显示 skill_choice，选技能后显示 clear_all
+      ---
+      duration_ms: 2.4268
+      type: 'test'
+      ...
+    # Subtest: 非第 1 关 / 已通关第 1 关 / tutorialDone=true 一律 done
+    ok 2 - 非第 1 关 / 已通关第 1 关 / tutorialDone=true 一律 done
+      ---
+      duration_ms: 0.5693
+      type: 'test'
+      ...
+    # Subtest: 步骤顺序、文案与 getTutorialText/getTutorialHint 输出
+    ok 3 - 步骤顺序、文案与 getTutorialText/getTutorialHint 输出
+      ---
+      duration_ms: 2.3218
+      type: 'test'
+      ...
+    # Subtest: shouldShowTutorial：仅第 1 关且未通关、tutorialDone=false
+    ok 4 - shouldShowTutorial：仅第 1 关且未通关、tutorialDone=false
+      ---
+      duration_ms: 0.5647
+      type: 'test'
+      ...
+    # Subtest: m7 技能提示波次与 shouldOfferSkillChoice 完全一致（含最后一波边界）
+    ok 5 - m7 技能提示波次与 shouldOfferSkillChoice 完全一致（含最后一波边界）
+      ---
+      duration_ms: 8.6517
+      type: 'test'
+      ...
+    1..5
+ok 100 - TutorialConfig 新手引导步骤
+  ---
+  duration_ms: 17.9012
+  type: 'suite'
+  ...
+# Subtest: n3 HUD 布局几何（顶栏 / Boss 血条 / 新手引导条互不重叠）
+    # Subtest: 顶栏 [264, 320]；Boss host [222, 262] 不侵入顶栏；引导条 [184, 220] 不与 Boss 条重叠
+    ok 1 - 顶栏 [264, 320]；Boss host [222, 262] 不侵入顶栏；引导条 [184, 220] 不与 Boss 条重叠
+      ---
+      duration_ms: 1.199
+      type: 'test'
+      ...
+    # Subtest: Boss 血条颜色阈值与重绘粒度常量符合约定（0.5 高血量 / 0.25 低血量 / 200 步）
+    ok 2 - Boss 血条颜色阈值与重绘粒度常量符合约定（0.5 高血量 / 0.25 低血量 / 200 步）
+      ---
+      duration_ms: 0.4987
+      type: 'test'
+      ...
+    1..2
+ok 101 - n3 HUD 布局几何（顶栏 / Boss 血条 / 新手引导条互不重叠）
+  ---
+  duration_ms: 2.6104
+  type: 'suite'
+  ...
+# Subtest: getBossState Boss 血条状态
+    # Subtest: 空列表 / 非数组 / null 返回不可见状态（与 BOSS_BAR_NONE 字段一致）
+    ok 1 - 空列表 / 非数组 / null 返回不可见状态（与 BOSS_BAR_NONE 字段一致）
+      ---
+      duration_ms: 0.9746
+      type: 'test'
+      ...
+    # Subtest: 只有普通怪/快速/重甲时不可见；只有存活 Boss 时才可见
+    ok 2 - 只有普通怪/快速/重甲时不可见；只有存活 Boss 时才可见
+      ---
+      duration_ms: 0.6464
+      type: 'test'
+      ...
+    # Subtest: 死亡 Boss（alive=false）、hp=0、maxHp=0 或非法血量被忽略
+    ok 3 - 死亡 Boss（alive=false）、hp=0、maxHp=0 或非法血量被忽略
+      ---
+      duration_ms: 0.7527
+      type: 'test'
+      ...
+    # Subtest: 多个存活 Boss 时取当前血量最高者；ratio clamp 到 [0,1]；缺失字段安全回退
+    ok 4 - 多个存活 Boss 时取当前血量最高者；ratio clamp 到 [0,1]；缺失字段安全回退
+      ---
+      duration_ms: 0.4224
+      type: 'test'
+      ...
+    1..4
+ok 102 - getBossState Boss 血条状态
+  ---
+  duration_ms: 3.4074
+  type: 'suite'
+  ...
+# Subtest: validateCanvasSize 画布尺寸校验
+    # Subtest: 960×640（容差 0.5）匹配：不警告，换算基准仍为设计分辨率
+    ok 1 - 960×640（容差 0.5）匹配：不警告，换算基准仍为设计分辨率
+      ---
+      duration_ms: 0.5422
+      type: 'test'
+      ...
+    # Subtest: 尺寸不一致（如 FIX_HEIGHT 宽屏）：matches=false 且给出警告，但 uiToSim 基准仍为 960×640
+    ok 2 - 尺寸不一致（如 FIX_HEIGHT 宽屏）：matches=false 且给出警告，但 uiToSim 基准仍为 960×640
+      ---
+      duration_ms: 0.2959
+      type: 'test'
+      ...
+    # Subtest: 非法/缺失尺寸回退设计分辨率并视作匹配
+    ok 3 - 非法/缺失尺寸回退设计分辨率并视作匹配
+      ---
+      duration_ms: 2.7252
+      type: 'test'
+      ...
+    1..3
+ok 103 - validateCanvasSize 画布尺寸校验
+  ---
+  duration_ms: 3.8546
+  type: 'suite'
+  ...
+# Subtest: SaveManager Step 5 扩展字段（tutorialDone / settings.muted / settings.volume）
+    # Subtest: 默认存档 tutorialDone=false；旧存档缺失 tutorialDone 时：未通关第 1 关为 false，已通关第 1 关为 true
+    ok 1 - 默认存档 tutorialDone=false；旧存档缺失 tutorialDone 时：未通关第 1 关为 false，已通关第 1 关为 true
+      ---
+      duration_ms: 1.7803
+      type: 'test'
+      ...
+    # Subtest: settings.muted/volume 合法值保留并 clamp；缺省或非法值不写出（旧存档字段形状不变）
+    ok 2 - settings.muted/volume 合法值保留并 clamp；缺省或非法值不写出（旧存档字段形状不变）
+      ---
+      duration_ms: 0.5828
+      type: 'test'
+      ...
+    # Subtest: SaveManager：markTutorialDone 幂等、isTutorialDone 读取；setAudioSettings 更新并持久化
+    ok 3 - SaveManager：markTutorialDone 幂等、isTutorialDone 读取；setAudioSettings 更新并持久化
+      ---
+      duration_ms: 1.2368
+      type: 'test'
+      ...
+    # Subtest: 存档写入后重新 load 幂等（重复 save 不改变内容）
+    ok 4 - 存档写入后重新 load 幂等（重复 save 不改变内容）
+      ---
+      duration_ms: 0.5247
+      type: 'test'
+      ...
+    1..4
+ok 104 - SaveManager Step 5 扩展字段（tutorialDone / settings.muted / settings.volume）
+  ---
+  duration_ms: 4.7442
+  type: 'suite'
+  ...
+# Subtest: v2 合成运行时桥接
+    # Subtest: 旧 UID 退休后，在途子弹仍保留旧来源并完成归因
+    ok 1 - 旧 UID 退休后，在途子弹仍保留旧来源并完成归因
+      ---
+      duration_ms: 43.8888
+      type: 'test'
+      ...
+    # Subtest: 非法合成失败时领域状态和运行时部署均不改变
+    ok 2 - 非法合成失败时领域状态和运行时部署均不改变
+      ---
+      duration_ms: 4.1772
+      type: 'test'
+      ...
+    # Subtest: 连续合成、招募补位和部署后，旧 UID 不恢复且新 UID 与补位 UID 同时运行
+    ok 3 - 连续合成、招募补位和部署后，旧 UID 不恢复且新 UID 与补位 UID 同时运行
+      ---
+      duration_ms: 2.4505
+      type: 'test'
+      ...
+    # Subtest: Lv2 连续合成 Lv3 时释放一个槽位并退休两个源 UID
+    ok 4 - Lv2 连续合成 Lv3 时释放一个槽位并退休两个源 UID
+      ---
+      duration_ms: 0.8607
+      type: 'test'
+      ...
+    1..4
+ok 105 - v2 合成运行时桥接
+  ---
+  duration_ms: 56.4634
+  type: 'suite'
+  ...
+# Subtest: F 阶段隔离可玩原型控制器
+    # Subtest: 只生成 rapid/heavy 选项，并在能量不足时拒绝招募
+    ok 1 - 只生成 rapid/heavy 选项，并在能量不足时拒绝招募
+      ---
+      duration_ms: 5.7845
+      type: 'test'
+      ...
+    # Subtest: 招募、部署、合成、旧 UID 退休、新 UID 入槽和空位补招形成真实闭环
+    ok 2 - 招募、部署、合成、旧 UID 退休、新 UID 入槽和空位补招形成真实闭环
+      ---
+      duration_ms: 9.7397
+      type: 'test'
+      ...
+    # Subtest: 不同类型合成失败时不扣费、不改变槽位和 UID
+    ok 3 - 不同类型合成失败时不扣费、不改变槽位和 UID
+      ---
+      duration_ms: 0.7112
+      type: 'test'
+      ...
+    # Subtest: 能量不足时合成确认不可提交，且不产生扣费或状态变更
+    ok 4 - 能量不足时合成确认不可提交，且不产生扣费或状态变更
+      ---
+      duration_ms: 1.4031
+      type: 'test'
+      ...
+    # Subtest: 固定短局可以推进出生、攻击、漏怪结算、波次收入和最终胜利
+    ok 5 - 固定短局可以推进出生、攻击、漏怪结算、波次收入和最终胜利
+      ---
+      duration_ms: 31.6476
+      type: 'test'
+      ...
+    1..5
+ok 106 - F 阶段隔离可玩原型控制器
+  ---
+  duration_ms: 51.1368
+  type: 'suite'
+  ...
+# Subtest: WaveManager 基础与波次对齐
+    # Subtest: 新建时未开始：waveIndex=0、isSpawningDone()=true、getPendingSpawns()=0、update 返回空
+    ok 1 - 新建时未开始：waveIndex=0、isSpawningDone()=true、getPendingSpawns()=0、update 返回空
+      ---
+      duration_ms: 5.0055
+      type: 'test'
+      ...
+    # Subtest: startNextWave 按 1..10 递增，并与 LevelConfig.waves[waveIndex-1] 对齐
+    ok 2 - startNextWave 按 1..10 递增，并与 LevelConfig.waves[waveIndex-1] 对齐
+      ---
+      duration_ms: 1.404
+      type: 'test'
+      ...
+    # Subtest: 10 波后 startNextWave 返回 null 且 waveIndex 不超过总波数
+    ok 3 - 10 波后 startNextWave 返回 null 且 waveIndex 不超过总波数
+      ---
+      duration_ms: 0.5489
+      type: 'test'
+      ...
+    # Subtest: 非法关卡编号抛 RangeError
+    ok 4 - 非法关卡编号抛 RangeError
+      ---
+      duration_ms: 0.7444
+      type: 'test'
+      ...
+    # Subtest: TOTAL_WAVES 与配置一致
+    ok 5 - TOTAL_WAVES 与配置一致
+      ---
+      duration_ms: 0.169
+      type: 'test'
+      ...
+    1..5
+ok 107 - WaveManager 基础与波次对齐
+  ---
+  duration_ms: 10.7399
+  type: 'suite'
+  ...
+# Subtest: WaveManager 出生时刻表
+    # Subtest: 第 1 关第 1 波：按 delay + i * interval 出生，delay=0 组从 t=0 开始
+    ok 1 - 第 1 关第 1 波：按 delay + i * interval 出生，delay=0 组从 t=0 开始
+      ---
+      duration_ms: 0.6
+      type: 'test'
+      ...
+    # Subtest: 多组出生事件全局按时刻排序；时间相同保持组顺序
+    ok 2 - 多组出生事件全局按时刻排序；时间相同保持组顺序
+      ---
+      duration_ms: 11.5338
+      type: 'test'
+      ...
+    # Subtest: 构造一个人造多组波测试同时刻保序与全局排序（直接验证 buildSchedule 语义）
+    ok 3 - 构造一个人造多组波测试同时刻保序与全局排序（直接验证 buildSchedule 语义）
+      ---
+      duration_ms: 2.3858
+      type: 'test'
+      ...
+    # Subtest: 大 dt 一次补齐所有到时的出生事件，且顺序正确
+    ok 4 - 大 dt 一次补齐所有到时的出生事件，且顺序正确
+      ---
+      duration_ms: 0.6392
+      type: 'test'
+      ...
+    # Subtest: 小 dt 逐帧推进与大 dt 一次补齐得到完全相同的事件序列（确定性）
+    ok 5 - 小 dt 逐帧推进与大 dt 一次补齐得到完全相同的事件序列（确定性）
+      ---
+      duration_ms: 0.5599
+      type: 'test'
+      ...
+    # Subtest: dt 为 0/负数/NaN 时不推进时间也不产生额外事件（不会重复出生）
+    ok 6 - dt 为 0/负数/NaN 时不推进时间也不产生额外事件（不会重复出生）
+      ---
+      duration_ms: 0.2169
+      type: 'test'
+      ...
+    1..6
+ok 108 - WaveManager 出生时刻表
+  ---
+  duration_ms: 16.914
+  type: 'suite'
+  ...
+# Subtest: WaveManager 10 波全出生总数、分布与 Boss 波
+    # Subtest: 每关 10 波全出生总数与类型分布都和 LevelConfig 一致
+    ok 1 - 每关 10 波全出生总数与类型分布都和 LevelConfig 一致
+      ---
+      duration_ms: 1.1704
+      type: 'test'
+      ...
+    # Subtest: Boss 波（第 10 波）：含 1 个 boss，出生事件倍率与配置一致
+    ok 2 - Boss 波（第 10 波）：含 1 个 boss，出生事件倍率与配置一致
+      ---
+      duration_ms: 1.3771
+      type: 'test'
+      ...
+    # Subtest: Boss 波出生时刻：护卫先于 Boss 出现（delay 1.0 组在 delay 2.5 的 Boss 之前）
+    ok 3 - Boss 波出生时刻：护卫先于 Boss 出现（delay 1.0 组在 delay 2.5 的 Boss 之前）
+      ---
+      duration_ms: 0.2667
+      type: 'test'
+      ...
+    # Subtest: 同时刻出生事件保持组顺序（用带相同 delay 的合成配置验证排序稳定性）
+    ok 4 - 同时刻出生事件保持组顺序（用带相同 delay 的合成配置验证排序稳定性）
+      ---
+      duration_ms: 0.3253
+      type: 'test'
+      ...
+    1..4
+ok 109 - WaveManager 10 波全出生总数、分布与 Boss 波
+  ---
+  duration_ms: 3.3384
+  type: 'suite'
+  ...
+# Subtest: WaveManager reset 与状态查询
+    # Subtest: reset 后回到未开始状态，可重新从第 1 波开始
+    ok 1 - reset 后回到未开始状态，可重新从第 1 波开始
+      ---
+      duration_ms: 0.1546
+      type: 'test'
+      ...
+    1..1
+ok 110 - WaveManager reset 与状态查询
+  ---
+  duration_ms: 0.2465
+  type: 'suite'
+  ...
+1..110
+# tests 567
+# suites 102
+# pass 567
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2363747.3627

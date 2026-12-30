@@ -7,9 +7,10 @@ build/
 profiles/
 tools/__pycache__/
 *.pyc
-
-# 文档与素材：内容过大（含数百 MB 的实验原始数据与素材包），不纳入仓库
-docs/
-sucai/
 browser-dist/
 
+# 文档：原始实验数据（数百 MB）不纳入仓库；设计/产品文档与截图纳入
+docs/gameplay/simulation-results/
+
+# 素材：原始素材包与生成素材体积过大，不纳入仓库
+sucai/

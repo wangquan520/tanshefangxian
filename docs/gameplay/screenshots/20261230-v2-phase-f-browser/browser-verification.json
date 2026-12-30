@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-30",
+  "entry": "http://127.0.0.1:8767/browser-prototype/",
+  "server": "scripts/serve-v2-browser.mjs",
+  "build": "npm run build:v2-browser",
+  "browserAutomation": "built-in browser tab through omni_device_use",
+  "automatedClickThrough": {
+    "initial": {
+      "energy": 120,
+      "lives": 5,
+      "wave": "0/5",
+      "offers": ["heavy", "rapid", "heavy"],
+      "slots": 3
+    },
+    "mergeSequence": [
+      {"action": "recruit heavy Lv1", "energyAfter": 90},
+      {"action": "deploy to slot-1"},
+      {"action": "recruit heavy Lv1", "energyAfter": 60},
+      {"action": "deploy to slot-2"},
+      {"action": "select slot-1 then slot-2", "mergePanel": "heavy Lv1 -> heavy Lv2, cost 10"},
+      {"action": "confirm merge", "energyAfter": 50, "towerCount": 1, "freeSlots": 1}
+    ],
+    "replacementSequence": [
+      {"action": "recruit rapid Lv1", "energyAfter": 30},
+      {"action": "deploy to freed slot"}
+    ],
+    "waves": [
+      {"wave": 1, "kills": 6, "leaks": 0, "lives": 5, "energyAfterClear": 60},
+      {"wave": 2, "kills": 8, "leaks": 0, "lives": 5, "energyBeforeWave2": 40, "energyAfterClear": 70},
+      {"wave": 3, "kills": 9, "leaks": 0, "lives": 5, "energyAfterClear": 100},
+      {"wave": 4, "kills": 11, "leaks": 0, "lives": 5, "energyAfterClear": 130},
+      {"wave": 5, "kills": 9, "leaks": 0, "lives": 5, "finalPhase": "won", "finalEnergy": 130, "totalKills": 43}
+    ]
+  },
+  "console": {
+    "errors": [],
+    "network404": ["favicon.ico"],
+    "note": "favicon 404 is a browser default request and does not affect prototype modules or gameplay."
+  },
+  "screenshots": [
+    "00-merge-confirm-narrow.png",
+    "01-wave1-cleared.png",
+    "02-final-victory.png",
+    "03-responsive-initial.png"
+  ],
+  "humanAcceptance": "not completed; automated browser click-through is not substitute for human playtest acceptance.",
+  "cocosSceneRuntime": "not verified in this session because running Cocos preview resource database did not import the newly added V2Playtest assets."
+}
