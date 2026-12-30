@@ -19,6 +19,8 @@ import { TowerRoster } from '../../battle/TowerRoster';
 import type { V2TowerDeployment } from '../../battle/TowerCombatSystem';
 import { createFireProfile, type TowerFireProfileOverrides } from '../../battle/TowerFireProfile';
 import type { V2BattleLevelConfig, V2BattleSpawnEntry } from './V2BattleTypes';
+import type { BattleCombatStatsSink } from '../../battle/BattleStats';
+import { V2_TOWER_BALANCE_OVERRIDES } from './V2BattleConfig';
 
 /** 正式战场槽位坐标（与 F 阶段原型一致的 3 个候选槽位；G3 可替换为正式美术落点） */
 export const V2_BATTLE_SLOT_POSITIONS: readonly { slotId: string; x: number; y: number }[] = Object.freeze([
@@ -52,6 +54,8 @@ export interface V2BattlefieldAdapterOptions {
     rng?: () => number;
     /** 额外的事件总线回调监听（控制器订阅用） */
     bus?: EventBus<GameEvents>;
+    /** G4 模拟/统计用的可选战斗统计钩子（不影响战斗规则） */
+    stats?: BattleCombatStatsSink;
 }
 
 export class V2BattlefieldAdapter {
@@ -83,6 +87,7 @@ export class V2BattlefieldAdapter {
             critRng: options.rng,
             skillDrawRng: options.rng,
             bus: this.bus,
+            stats: options.stats,
             towerCombat: {
                 enabled: true,
                 deployments: [],
@@ -233,6 +238,25 @@ export class V2BattlefieldAdapter {
         return this.sim.completeExperimentalV2Scenario();
     }
 
+    /**
+     * G4 复活：把生命恢复到指定值并让内核从 lost 状态回到可继续推进的 spawning 阶段。
+     * 不重置敌人/波次/炮塔/子弹（复活从当前波次继续）。仅当当前处于 lost 时生效。
+     */
+    reviveWithLives(livesAfter: number): boolean {
+        if (this.destroyed) {
+            return false;
+        }
+        if (this.sim.status !== 'lost') {
+            return false;
+        }
+        const target = Math.max(1, Math.min(this.sim.maxLives, Math.floor(Number.isFinite(livesAfter) ? livesAfter : 1)));
+        const simAny = this.sim as unknown as { lives: number; _phase?: string };
+        simAny.lives = target;
+        // BattleSimulation 没有公开 revive API；与 F 阶段手动场景一致，把 phase 从 lost 恢复为 spawning
+        simAny._phase = 'spawning';
+        return true;
+    }
+
     drainFx(): ReturnType<BattleSimulation['drainFx']> {
         return this.sim.drainFx();
     }
@@ -252,19 +276,25 @@ export class V2BattlefieldAdapter {
 
 /**
  * 生成炮塔攻击成长覆盖：炮塔攻击每级 +5%（V2_PERMANENT_UPGRADE_EFFECTS.towerDamageBonusPerLevel）。
- * 基于 rapid/heavy 各等级基础 damage 计算，不修改冻结基线。
+ * 基于 G4 正式平衡覆盖表（V2_TOWER_BALANCE_OVERRIDES）的 damage 计算，再乘成长倍率；
+ * 不修改冻结基线 TowerFireProfile。
  */
 export function buildTowerDamageOverrides(towerDamageBonus: number): TowerFireProfileOverrides {
-    if (!Number.isFinite(towerDamageBonus) || towerDamageBonus <= 0) {
-        return {};
-    }
-    const multiplier = 1 + towerDamageBonus;
-    const overrides: Record<string, Record<number, { damage: number }>> = {};
+    const bonus = Number.isFinite(towerDamageBonus) && towerDamageBonus > 0 ? towerDamageBonus : 0;
+    const multiplier = 1 + bonus;
+    const overrides: Record<string, Record<number, Record<string, number>>> = {};
     for (const typeId of ['rapid', 'heavy'] as const) {
         overrides[typeId] = {};
         for (const level of [1, 2, 3] as const) {
+            const balance = V2_TOWER_BALANCE_OVERRIDES[typeId][level];
             const base = createFireProfile(typeId, level);
-            overrides[typeId][level] = { damage: base.damage * multiplier };
+            const damage = bonus > 0 ? balance.damage * multiplier : balance.damage;
+            overrides[typeId][level] = {
+                range: balance.range,
+                damage,
+                fireIntervalSec: balance.fireIntervalSec,
+            };
+            void base;
         }
     }
     return overrides as TowerFireProfileOverrides;

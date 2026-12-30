@@ -18,6 +18,7 @@
     "sim:threat": "npm run build:test && node .test-build/tests/runThreatStrategyExperiment.js",
     "sim:attribution": "npm run build:test && node .test-build/tests/runProjectileAttributionExperiment.js",
     "sim:window": "npm run build:test && node .test-build/tests/runInterceptionWindowExperiment.js",
+    "sim:v2-balance": "npm run build:test && node .test-build/tests/simulation/v2/runV2BalanceSimulation.js",
     "verify": "npm run typecheck && npm test"
   },
   "devDependencies": {

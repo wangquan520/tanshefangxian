@@ -1,4 +1,4 @@
-/**
+﻿/**
  * v2 正式关卡战斗配置（G2）。
  *
  * 六关均定义 8 波、最后一波为 Boss 波。G2 的数值是“可运行占位”：
@@ -28,6 +28,8 @@ interface SpawnGroup {
     intervalSec?: number;
     /** 本组开始前的额外延迟（秒） */
     startDelaySec?: number;
+    /** 可选生命倍率（条目级，乘在关卡缩放之上） */
+    hpScale?: number;
 }
 
 function buildEntries(groups: readonly SpawnGroup[]): V2BattleSpawnEntry[] {
@@ -43,6 +45,7 @@ function buildEntries(groups: readonly SpawnGroup[]): V2BattleSpawnEntry[] {
                 delaySec: Math.round(cursor * 1000) / 1000,
                 index,
                 isBoss: g.type === 'boss',
+                ...(g.hpScale !== undefined ? { hpScale: g.hpScale } : {}),
             });
             index += 1;
             cursor += interval;
@@ -114,28 +117,31 @@ const LEVEL_WAVE_PLANS: Readonly<Record<string, readonly (readonly SpawnGroup[])
         [{ type: 'normal', count: 8 }, { type: 'fast', count: 8 }, { type: 'tank', count: 3 }],
         [{ type: 'normal', count: 8 }, { type: 'tank', count: 5 }],
         [{ type: 'fast', count: 12 }, { type: 'tank', count: 5 }],
-        [{ type: 'normal', count: 6, startDelaySec: 0.5 }, { type: 'fast', count: 8, startDelaySec: 1.0 }, { type: 'boss', count: 1, startDelaySec: 2.5 }],
+        [{ type: 'normal', count: 6, startDelaySec: 0.5 }, { type: 'fast', count: 9, startDelaySec: 1.0 }, { type: 'tank', count: 2, startDelaySec: 1.5 }, { type: 'boss', count: 1, startDelaySec: 2.5 }],
     ],
     'level-06': [
-        [{ type: 'normal', count: 10 }, { type: 'fast', count: 6 }],
-        [{ type: 'fast', count: 10 }, { type: 'tank', count: 4 }],
-        [{ type: 'normal', count: 10 }, { type: 'tank', count: 5 }],
-        [{ type: 'fast', count: 12 }, { type: 'tank', count: 5 }],
-        [{ type: 'normal', count: 10 }, { type: 'fast', count: 10 }, { type: 'tank', count: 4 }],
-        [{ type: 'normal', count: 10 }, { type: 'tank', count: 6 }],
-        [{ type: 'fast', count: 14 }, { type: 'tank', count: 6 }],
-        [{ type: 'normal', count: 8, startDelaySec: 0.5 }, { type: 'fast', count: 10, startDelaySec: 1.0 }, { type: 'tank', count: 3, startDelaySec: 1.5 }, { type: 'boss', count: 1, startDelaySec: 2.5 }],
+        [{ type: 'normal', count: 8 }, { type: 'fast', count: 6 }],
+        [{ type: 'fast', count: 10 }, { type: 'tank', count: 3 }],
+        [{ type: 'normal', count: 9 }, { type: 'tank', count: 4 }],
+        [{ type: 'fast', count: 12 }, { type: 'tank', count: 4 }],
+        [{ type: 'normal', count: 9 }, { type: 'fast', count: 8 }, { type: 'tank', count: 5 }],
+        [{ type: 'normal', count: 9 }, { type: 'tank', count: 6, hpScale: 1.15 }],
+        [{ type: 'fast', count: 13 }, { type: 'tank', count: 6 }],
+        [{ type: 'normal', count: 6, startDelaySec: 0.5 }, { type: 'fast', count: 10, startDelaySec: 1.0 }, { type: 'tank', count: 3, startDelaySec: 1.5 }, { type: 'boss', count: 1, startDelaySec: 2.5 }],
     ],
 };
 
-/** 六关基础缩放（G2 可运行占位：关卡越高敌人越强） */
+/**
+ * 六关基础缩放（G4 平衡参数；目标通关率 90-98/80-95/70-90/60-85/50-75/40-65）。
+ * 由 tests/simulation/v2/runV2BalanceSimulation 模拟验证；可继续微调。
+ */
 const LEVEL_SCALES: Readonly<Record<string, { hp: number; speed: number }>> = {
-    'level-01': { hp: 1.0, speed: 1.0 },
-    'level-02': { hp: 1.15, speed: 1.0 },
-    'level-03': { hp: 1.3, speed: 1.02 },
-    'level-04': { hp: 1.45, speed: 1.08 },
-    'level-05': { hp: 1.6, speed: 1.1 },
-    'level-06': { hp: 1.8, speed: 1.15 },
+    'level-01': { hp: 2.12, speed: 1.0 },
+    'level-02': { hp: 2.4, speed: 1.02 },
+    'level-03': { hp: 2.75, speed: 1.05 },
+    'level-04': { hp: 2.78, speed: 1.08 },
+    'level-05': { hp: 2.46, speed: 1.1 },
+    'level-06': { hp: 2.4722, speed: 1.12 },
 };
 
 const V2_BATTLE_LEVELS: Readonly<Record<string, V2BattleLevelConfig>> = (() => {
@@ -158,6 +164,27 @@ const V2_BATTLE_LEVELS: Readonly<Record<string, V2BattleLevelConfig>> = (() => {
     }
     return out;
 })();
+
+/**
+ * G4 正式炮塔平衡覆盖（不改动 G0 冻结的 TowerFireProfile 基线，通过 profileOverrides 生效）。
+ *
+ * 设计目标（由 tests/simulation/v2 模拟验证）：
+ *  - rapid：高频多管、略长射程弥补 Lv1 低频伤害不足；Lv3 三连发成为爆发核心。
+ *  - heavy：低频高伤+溅射、射程远；单发爆发高但 DPS 低于同资源 rapid，靠溅射清群。
+ *  - 与 G2 的槽位坐标 (330,72)/(-100,-190)/(-332,-190) 和默认路径配合，slot-1 射程可覆盖路径弯道。
+ */
+export const V2_TOWER_BALANCE_OVERRIDES = Object.freeze({
+    rapid: Object.freeze({
+        1: Object.freeze({ range: 150, damage: 11, fireIntervalSec: 0.32 }),
+        2: Object.freeze({ range: 162, damage: 10, fireIntervalSec: 0.28 }),
+        3: Object.freeze({ range: 176, damage: 9, fireIntervalSec: 0.22 }),
+    }),
+    heavy: Object.freeze({
+        1: Object.freeze({ range: 178, damage: 54, fireIntervalSec: 1.2 }),
+        2: Object.freeze({ range: 186, damage: 74, fireIntervalSec: 1.28 }),
+        3: Object.freeze({ range: 194, damage: 98, fireIntervalSec: 1.36 }),
+    }),
+});
 
 /** 获取关卡战斗配置；未知关卡返回 null */
 export function getV2BattleLevelConfig(levelId: string): V2BattleLevelConfig | null {
