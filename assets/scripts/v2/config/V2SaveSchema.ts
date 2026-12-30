@@ -33,6 +33,10 @@ export interface V2SaveData {
     upgrades: V2SaveUpgrades;
     /** 已领取过首通奖励的关卡 id */
     firstClearClaimed: string[];
+    /** G4：已领取过 Boss 首杀奖励的关卡 id（向后兼容可选字段） */
+    bossFirstKillClaimed?: string[];
+    /** G4：已领取过首次三星奖励的关卡 id（向后兼容可选字段） */
+    threeStarBonusClaimed?: string[];
     /** 玩家设置 */
     settings: {
         sound: boolean;
@@ -53,6 +57,8 @@ export function createDefaultV2Save(): V2SaveData {
         totalCoins: 0,
         upgrades: { startingEnergy: 0, towerDamage: 0, baseHealth: 0 },
         firstClearClaimed: [],
+        bossFirstKillClaimed: [],
+        threeStarBonusClaimed: [],
         settings: { sound: true, vibrate: true, muted: false, volume: 1 },
         tutorialDone: false,
         statistics: { totalWins: 0, totalLosses: 0, totalBossKills: 0 },
@@ -121,6 +127,12 @@ export function sanitizeV2Save(raw: unknown): V2SaveData {
     const firstClearClaimed = Array.isArray(src.firstClearClaimed)
         ? Array.from(new Set(src.firstClearClaimed.filter((x): x is string => typeof x === 'string')))
         : [];
+    const bossFirstKillClaimed = Array.isArray(src.bossFirstKillClaimed)
+        ? Array.from(new Set(src.bossFirstKillClaimed.filter((x): x is string => typeof x === 'string')))
+        : [];
+    const threeStarBonusClaimed = Array.isArray(src.threeStarBonusClaimed)
+        ? Array.from(new Set(src.threeStarBonusClaimed.filter((x): x is string => typeof x === 'string')))
+        : [];
 
     return {
         version: V2_SAVE_VERSION,
@@ -129,6 +141,8 @@ export function sanitizeV2Save(raw: unknown): V2SaveData {
         totalCoins: toNonNegInt(src.totalCoins, def.totalCoins),
         upgrades,
         firstClearClaimed,
+        bossFirstKillClaimed,
+        threeStarBonusClaimed,
         settings,
         tutorialDone: typeof src.tutorialDone === 'boolean' ? src.tutorialDone : def.tutorialDone,
         statistics,

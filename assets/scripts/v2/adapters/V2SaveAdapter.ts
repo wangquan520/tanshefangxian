@@ -102,6 +102,40 @@ export class V2SaveAdapter {
         return true;
     }
 
+    /** G4：Boss 首杀奖励是否已领取 */
+    isBossFirstKillClaimed(levelId: string): boolean {
+        return (this.data.bossFirstKillClaimed ?? []).includes(levelId);
+    }
+
+    /** G4：标记 Boss 首杀奖励已领取；重复标记返回 false */
+    markBossFirstKillClaimed(levelId: string): boolean {
+        if (!this.data.bossFirstKillClaimed) {
+            this.data.bossFirstKillClaimed = [];
+        }
+        if (this.data.bossFirstKillClaimed.includes(levelId)) {
+            return false;
+        }
+        this.data.bossFirstKillClaimed.push(levelId);
+        return true;
+    }
+
+    /** G4：首次三星奖励是否已领取 */
+    isThreeStarBonusClaimed(levelId: string): boolean {
+        return (this.data.threeStarBonusClaimed ?? []).includes(levelId);
+    }
+
+    /** G4：标记首次三星奖励已领取；重复标记返回 false */
+    markThreeStarBonusClaimed(levelId: string): boolean {
+        if (!this.data.threeStarBonusClaimed) {
+            this.data.threeStarBonusClaimed = [];
+        }
+        if (this.data.threeStarBonusClaimed.includes(levelId)) {
+            return false;
+        }
+        this.data.threeStarBonusClaimed.push(levelId);
+        return true;
+    }
+
     recordWin(): void {
         this.data.statistics.totalWins += 1;
     }

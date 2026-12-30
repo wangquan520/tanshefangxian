@@ -22,6 +22,7 @@ import {
     getV2LevelThemeByOrder,
 } from '../config/V2LevelConfig';
 import { V2_PRODUCTION_RULES } from '../config/V2GameConfig';
+import { getV2LevelReward } from '../config/V2EconomyConfig';
 import {
     V2LevelUnlockSystem,
     levelIdOfOrder,
@@ -219,6 +220,93 @@ export class V2Progression {
         if (!saved) {
             data.totalCoins = prevCoins;
             data.firstClearClaimed.length = prevClaimedLen;
+            return false;
+        }
+        return true;
+    }
+
+    /** G4：Boss 首杀奖励是否已领取 */
+    isBossFirstKillClaimed(levelId: string): boolean {
+        return this.save.isBossFirstKillClaimed(levelId);
+    }
+
+    /** G4：首次三星奖励是否已领取 */
+    isThreeStarBonusClaimed(levelId: string): boolean {
+        return this.save.isThreeStarBonusClaimed(levelId);
+    }
+
+    /**
+     * G4：领取 Boss 首杀奖励（每关仅一次）：
+     *  - 关卡存在、已通关（星级>0）、本次/历史 Boss 已击败（由调用方通过 markBossKillClaim 关联，
+     *    这里以 totalBossKills>0 或关卡已通关为准——更严格地由 settle 流程传入 bossDefeated）；
+     *  - 使用独立标记集 `bossFirstKillClaimed`，不依赖 totalBossKills 的累计值。
+     */
+    claimBossFirstKillReward(levelId: string, bossDefeated: boolean): boolean {
+        const theme = getV2LevelThemeById(levelId);
+        if (!theme || !bossDefeated) {
+            return false;
+        }
+        if (this.save.getLevelStars(levelId) <= 0) {
+            return false;
+        }
+        if (this.save.isBossFirstKillClaimed(levelId)) {
+            return false;
+        }
+        const reward = getV2LevelReward(levelId).firstBossKillCoins;
+        const data = this.save.getData();
+        const prevCoins = data.totalCoins;
+        const prevLen = (data.bossFirstKillClaimed ?? []).length;
+        if (reward > 0) {
+            this.save.addCoins(reward);
+        }
+        this.save.markBossFirstKillClaimed(levelId);
+        const saved = this.save.save();
+        if (!saved) {
+            data.totalCoins = prevCoins;
+            if (data.bossFirstKillClaimed) {
+                data.bossFirstKillClaimed.length = prevLen;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /** G4：当前历史最高星级（用于判断是否首次获得三星） */
+    getHistoricalStars(levelId: string): number {
+        return this.save.getLevelStars(levelId);
+    }
+
+    /**
+     * G4：领取首次三星奖励（每关仅一次）：
+     *  - 本次结算星级必须为 3（历史最高星级必须由本次或既往达到 3 星，即 getLevelStars===3）；
+     *    调用方应在 completeLevel 之前记录“通关前历史星级”，以便只对“首次达到三星”的那一次发放；
+     *  - 使用独立标记集 `threeStarBonusClaimed`；已领取过返回 false。
+     */
+    claimThreeStarBonus(levelId: string, currentStars: number): boolean {
+        const theme = getV2LevelThemeById(levelId);
+        if (!theme || currentStars < 3) {
+            return false;
+        }
+        if (this.save.getLevelStars(levelId) < 3) {
+            return false;
+        }
+        if (this.save.isThreeStarBonusClaimed(levelId)) {
+            return false;
+        }
+        const reward = getV2LevelReward(levelId).threeStarBonusCoins;
+        const data = this.save.getData();
+        const prevCoins = data.totalCoins;
+        const prevLen = (data.threeStarBonusClaimed ?? []).length;
+        if (reward > 0) {
+            this.save.addCoins(reward);
+        }
+        this.save.markThreeStarBonusClaimed(levelId);
+        const saved = this.save.save();
+        if (!saved) {
+            data.totalCoins = prevCoins;
+            if (data.threeStarBonusClaimed) {
+                data.threeStarBonusClaimed.length = prevLen;
+            }
             return false;
         }
         return true;

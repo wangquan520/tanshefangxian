@@ -91,6 +91,15 @@ export interface V2BattleResult {
     rewardCoins: number;
     /** 首通奖励是否在本次结算中发放 */
     firstClearRewardGranted: boolean;
+    /** G4 奖励明细（重复通关/首通/首次三星/Boss 首杀）；G2 旧模式为 undefined */
+    g4Rewards?: {
+        repeatClearCoins: number;
+        firstClearCoins: number;
+        threeStarBonusCoins: number;
+        firstBossKillCoins: number;
+    };
+    /** G4：观看胜利广告（gold_double）额外获得的金币；未观看为 0/undefined */
+    adGoldBonusCoins?: number;
     /** 结算是否已持久化成功 */
     saved: boolean;
     /** 存档失败时的原因 */
@@ -158,6 +167,8 @@ export interface V2BattleSnapshot {
     levelOrder: number;
     waveIndex: number;
     waveCount: number;
+    /** G4：当前战斗耗时（秒，不含暂停） */
+    durationSec: number;
     isBossWave: boolean;
     isBossAlive: boolean;
     energy: number;

@@ -75,10 +75,33 @@ export const V2_REVIVE_RULE = Object.freeze({
     reviveLives: 2,
 });
 
-/** 关卡奖励配置（G4 完善，这里给出结构） */
+/** 关卡奖励配置（G4 定稿初始平衡基线；允许通过模拟调整） */
 export interface V2LevelReward {
+    /** 首通奖励（每关仅一次） */
     firstClearCoins: number;
+    /** 重复通关奖励（每次成功结算发放） */
     repeatClearCoins: number;
+    /** 首次获得三星额外奖励（每关仅一次） */
     threeStarBonusCoins: number;
+    /** 首次击败 Boss 奖励（每关仅一次） */
     firstBossKillCoins: number;
 }
+
+/** G4 六关奖励表（单位：金币） */
+export const V2_LEVEL_REWARDS: Readonly<Record<string, V2LevelReward>> = Object.freeze({
+    'level-01': Object.freeze({ firstClearCoins: 100, repeatClearCoins: 40, threeStarBonusCoins: 30, firstBossKillCoins: 20 }),
+    'level-02': Object.freeze({ firstClearCoins: 130, repeatClearCoins: 50, threeStarBonusCoins: 40, firstBossKillCoins: 25 }),
+    'level-03': Object.freeze({ firstClearCoins: 160, repeatClearCoins: 60, threeStarBonusCoins: 50, firstBossKillCoins: 30 }),
+    'level-04': Object.freeze({ firstClearCoins: 190, repeatClearCoins: 70, threeStarBonusCoins: 60, firstBossKillCoins: 35 }),
+    'level-05': Object.freeze({ firstClearCoins: 230, repeatClearCoins: 85, threeStarBonusCoins: 75, firstBossKillCoins: 40 }),
+    'level-06': Object.freeze({ firstClearCoins: 280, repeatClearCoins: 100, threeStarBonusCoins: 90, firstBossKillCoins: 50 }),
+});
+
+/** 读取关卡奖励配置；未知关卡返回全 0 */
+export function getV2LevelReward(levelId: string): V2LevelReward {
+    const r = V2_LEVEL_REWARDS[levelId];
+    return r ? { ...r } : { firstClearCoins: 0, repeatClearCoins: 0, threeStarBonusCoins: 0, firstBossKillCoins: 0 };
+}
+
+/** 胜利广告额外金币比例：基础金币奖励（本次胜利结算发放的奖励总额）的 50% */
+export const V2_AD_GOLD_DOUBLE_RATIO = 0.5;

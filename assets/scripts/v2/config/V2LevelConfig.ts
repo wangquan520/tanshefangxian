@@ -6,7 +6,7 @@
  */
 import type { EnemyType } from '../../core/ConfigManager';
 import { V2_PRODUCTION_RULES, V2_STAR_THRESHOLDS } from './V2GameConfig';
-import type { V2LevelReward } from './V2EconomyConfig';
+import { getV2LevelReward, type V2LevelReward } from './V2EconomyConfig';
 
 export interface V2WaveSpawn {
     type: EnemyType;
@@ -87,16 +87,16 @@ export function getV2StarThresholds(level?: Pick<V2LevelConfig, 'starThresholds'
 }
 
 /**
- * 六关首通奖励（G1 临时测试数据，用于验证成长与进度闭环；不是 G4 最终经济平衡结论）。
- * 按关卡 id 映射金币数量。
+ * 六关首通奖励（G4 定稿初始平衡基线，由 V2_LEVEL_REWARDS.firstClearCoins 派生；首通每关仅一次）。
+ * 保留旧导出名以兼容 G1/G2 代码与测试。
  */
 export const V2_FIRST_CLEAR_REWARD_COINS: Readonly<Record<string, number>> = Object.freeze({
-    'level-01': 100,
-    'level-02': 150,
-    'level-03': 200,
-    'level-04': 250,
-    'level-05': 300,
-    'level-06': 350,
+    'level-01': getV2LevelReward('level-01').firstClearCoins,
+    'level-02': getV2LevelReward('level-02').firstClearCoins,
+    'level-03': getV2LevelReward('level-03').firstClearCoins,
+    'level-04': getV2LevelReward('level-04').firstClearCoins,
+    'level-05': getV2LevelReward('level-05').firstClearCoins,
+    'level-06': getV2LevelReward('level-06').firstClearCoins,
 });
 
 /** 读取关卡首通奖励；未知关卡返回 0 */
