@@ -5,7 +5,7 @@
  * 不自己计算伤害、击杀、移动或合成结果；合成事务和战斗同步均在控制器/领域层完成。
  */
 
-import { Color, Graphics, Node, UITransform } from 'cc';
+import { Color, EventTouch, Graphics, Node, UITransform } from 'cc';
 import {
     createButton,
     createGraphicsNode,
@@ -13,6 +13,7 @@ import {
     createUINode,
     drawPanel,
     toColor,
+    type ButtonStyle,
     type UIButton,
 } from '../ui/uiWidgets';
 import { addArtSprite } from '../ui/ArtSprites';
@@ -33,6 +34,46 @@ const DESIGN_HEIGHT = 640;
 const BATTLE_SCALE = 0.72;
 const BATTLE_X = -125;
 const BATTLE_Y = -8;
+
+const V2_INPUT_DEBUG_STORAGE_KEY = 'v2_input_debug';
+let v2InputDebugCache: boolean | null = null;
+
+/**
+ * 输入诊断日志开关：URL 含 ?debug=1 或 localStorage['v2_input_debug'] === '1' 时开启。
+ * 仅用于开发排查，默认关闭，不影响正常玩法。
+ */
+function isV2InputDebugEnabled(): boolean {
+    if (v2InputDebugCache !== null) {
+        return v2InputDebugCache;
+    }
+    let enabled = false;
+    try {
+        const g = globalThis as { location?: { search?: string }; localStorage?: { getItem?: (k: string) => unknown } };
+        const search = g.location?.search ?? '';
+        if (/(?:^|[?&])debug=(?:1|true)(?:&|$)/.test(search)) {
+            enabled = true;
+        } else if (g.localStorage && typeof g.localStorage.getItem === 'function') {
+            enabled = g.localStorage.getItem(V2_INPUT_DEBUG_STORAGE_KEY) === '1';
+        }
+    } catch {
+        enabled = false;
+    }
+    v2InputDebugCache = enabled;
+    return enabled;
+}
+
+/** 供测试脚本读取/刷新开关缓存（非浏览器环境使用）。 */
+export function resetV2InputDebugCache(): void {
+    v2InputDebugCache = null;
+}
+
+function v2InputLog(tag: string, payload?: unknown): void {
+    if (!isV2InputDebugEnabled()) {
+        return;
+    }
+    // eslint-disable-next-line no-console
+    console.log(`[V2INPUT] ${tag}`, payload === undefined ? '' : payload);
+}
 
 interface ActiveEffect {
     x: number;
@@ -72,6 +113,9 @@ export class V2PlaytestView {
     private resultLabel!: ReturnType<typeof createLabel>;
 
     private controller: V2PlaytestController;
+    /** 按钮节点 -> UIButton 映射，仅诊断日志使用。 */
+    private readonly debugButtons = new Map<Node, UIButton>();
+    private readonly lastDebugState = new Map<string, string>();
     private readonly towerArt = new Map<string, Node>();
     private readonly enemyArt = new Map<number, Node>();
     private effects: ActiveEffect[] = [];
@@ -119,6 +163,7 @@ export class V2PlaytestView {
         this.updateArt(snapshot);
         this.updateEffects(dtSec);
         this.drawBattle(snapshot);
+        this.debugTrackState();
     }
 
     destroy(): void {
@@ -185,9 +230,8 @@ export class V2PlaytestView {
     private buildSlotButtons(): void {
         for (const position of V2_PLAYTEST_SLOT_POSITIONS) {
             const screen = this.worldToScreen(position.x, position.y);
-            const button = createButton(
+            const button = this.createTrackedButton(
                 `Slot-${position.slotId}`,
-                this.root,
                 '空部署位',
                 {
                     width: 116,
@@ -210,9 +254,8 @@ export class V2PlaytestView {
         drawPanel(panel, 262, 552, '#111827', '#334155', 18, 2, 242);
 
         createLabel('RecruitTitle', this.root, '招募选项', 17, '#93c5fd', 120, 24, 282, 244, true);
-        this.refreshOffersButton = createButton(
+        this.refreshOffersButton = this.createTrackedButton(
             'RefreshOffers',
-            this.root,
             '刷新',
             { width: 78, height: 28, fill: '#1e3a8a', border: '#3b82f6', fontSize: 13, radius: 8 },
             () => this.controller.generateOffers(),
@@ -221,9 +264,8 @@ export class V2PlaytestView {
         );
 
         for (let i = 0; i < 3; i += 1) {
-            const button = createButton(
+            const button = this.createTrackedButton(
                 `Offer-${i}`,
-                this.root,
                 '等待招募',
                 { width: 220, height: 42, fill: '#1e3a8a', border: '#3b82f6', fontSize: 16, radius: 10 },
                 () => this.controller.chooseOffer(i),
@@ -245,18 +287,16 @@ export class V2PlaytestView {
  78,
         );
 
-        this.confirmButton = createButton(
+        this.confirmButton = this.createTrackedButton(
             'ConfirmMerge',
-            this.root,
             '确认合成',
             { width: 108, height: 38, fill: '#166534', border: '#22c55e', fontSize: 16, radius: 10 },
             () => this.controller.confirmMerge(),
             282,
             18,
         );
-        this.cancelMergeButton = createButton(
+        this.cancelMergeButton = this.createTrackedButton(
             'CancelMerge',
-            this.root,
             '取消',
             { width: 108, height: 38, fill: '#374151', border: '#6b7280', fontSize: 16, radius: 10 },
             () => this.controller.cancelMerge(),
@@ -264,9 +304,8 @@ export class V2PlaytestView {
             18,
         );
 
-        this.startButton = createButton(
+        this.startButton = this.createTrackedButton(
             'StartWave',
-            this.root,
             '开始第一波',
             { width: 220, height: 44, fill: '#1d4ed8', border: '#60a5fa', fontSize: 18, radius: 12 },
             () => this.controller.startNextWave(),
@@ -286,9 +325,8 @@ export class V2PlaytestView {
             -122,
         );
 
-        this.restartButton = createButton(
+        this.restartButton = this.createTrackedButton(
             'Restart',
-            this.root,
             '重新开始',
             { width: 150, height: 38, fill: '#7f1d1d', border: '#ef4444', fontSize: 16, radius: 10 },
             () => this.restart(),
@@ -375,17 +413,25 @@ export class V2PlaytestView {
             }
         }
 
-        const canRefreshOffers = snapshot.offers.length === 0
-            && snapshot.pendingDeploymentUid === null
-            && snapshot.phase !== 'won'
-            && snapshot.phase !== 'lost'
-            && snapshot.canRecruit;
+        const canRefreshOffers = snapshot.canRefreshOffers;
         this.setButtonEnabled(this.refreshOffersButton, canRefreshOffers);
         this.setButtonFill(
             this.refreshOffersButton,
             canRefreshOffers ? '#1e3a8a' : '#374151',
             canRefreshOffers ? '#3b82f6' : '#4b5563',
         );
+        // 刷新按钮文案统一由控制器快照给出的原因决定（UI 只展示，不自行判断规则）
+        const refreshText = (() => {
+            switch (snapshot.refreshBlockReason) {
+                case 'has-offers': return '已有招募选项';
+                case 'pending-deployment': return '请先部署已招募炮塔';
+                case 'slots-full': return '部署位已满，请先合成释放空位';
+                case 'insufficient-energy': return `能量不足（至少 ${snapshot.refreshEnergyShortfall + snapshot.energy}）`;
+                case 'ended': return '本局已结束';
+                default: return '生成下一组招募选项';
+            }
+        })();
+        this.refreshOffersButton.setText(refreshText);
     }
 
     private updateActions(snapshot: V2PlaytestSnapshot): void {
@@ -629,6 +675,134 @@ export class V2PlaytestView {
             button.setFill(fill);
             button.setBorder(border);
             this.fillState.set(button.node, key);
+        }
+    }
+
+    /** 创建按钮并接入可开关的输入诊断日志；不改变按钮原有行为。 */
+    private createTrackedButton(
+        name: string,
+        text: string,
+        style: ButtonStyle,
+        action: () => unknown,
+        x: number,
+        y: number,
+    ): UIButton {
+        const button = createButton(
+            name,
+            this.root,
+            text,
+            style,
+            () => {
+                const result = action();
+                v2InputLog('BUTTON_CALLBACK', {
+                    node: name,
+                    result,
+                    ...this.describeButton(button),
+                    snapshot: this.debugSnapshotBrief(),
+                });
+            },
+            x,
+            y,
+        );
+        this.debugButtons.set(button.node, button);
+        if (isV2InputDebugEnabled()) {
+            this.attachInputDebug(button, name);
+        }
+        return button;
+    }
+
+    /** 仅在诊断开关打开时注册，记录 TOUCH_START/END/CANCEL 及命中状态。 */
+    private attachInputDebug(button: UIButton, name: string): void {
+        const node = button.node;
+        const logTouch = (type: string, ev?: EventTouch): void => {
+            const loc = ev?.getLocation ? ev.getLocation() : null;
+            const ui = node.getComponent(UITransform);
+            const wp = node.worldPosition;
+            v2InputLog(type, {
+                node: name,
+                active: node.active,
+                activeInHierarchy: node.activeInHierarchy,
+                enabled: button.isEnabled(),
+                worldPosition: { x: Math.round(wp.x * 100) / 100, y: Math.round(wp.y * 100) / 100 },
+                contentSize: ui ? { width: ui.contentSize.width, height: ui.contentSize.height } : null,
+                scale: { x: Math.round(node.getScale().x * 100) / 100, y: Math.round(node.getScale().y * 100) / 100 },
+                touchLocation: loc ? { x: Math.round(loc.x * 100) / 100, y: Math.round(loc.y * 100) / 100 } : null,
+                snapshot: this.debugSnapshotBrief(),
+            });
+        };
+        node.on(Node.EventType.TOUCH_START, (ev: EventTouch) => logTouch('TOUCH_START', ev));
+        node.on(Node.EventType.TOUCH_END, (ev: EventTouch) => logTouch('TOUCH_END', ev));
+        node.on(Node.EventType.TOUCH_CANCEL, (ev: EventTouch) => logTouch('TOUCH_CANCEL', ev));
+    }
+
+    private describeButton(button: UIButton): Record<string, unknown> {
+        const node = button.node;
+        const ui = node.getComponent(UITransform);
+        const wp = node.worldPosition;
+        return {
+            active: node.active,
+            activeInHierarchy: node.activeInHierarchy,
+            enabled: button.isEnabled(),
+            worldPosition: { x: Math.round(wp.x * 100) / 100, y: Math.round(wp.y * 100) / 100 },
+            contentSize: ui ? { width: ui.contentSize.width, height: ui.contentSize.height } : null,
+            scale: { x: Math.round(node.getScale().x * 100) / 100, y: Math.round(node.getScale().y * 100) / 100 },
+        };
+    }
+
+    /** 快照关键字段，避免日志打印整个 slots 数组。 */
+    private debugSnapshotBrief(): Record<string, unknown> {
+        const snapshot = this.controller.getSnapshot();
+        return {
+            phase: snapshot.phase,
+            energy: snapshot.energy,
+            offerCount: snapshot.offers.length,
+            pendingDeploymentUid: snapshot.pendingDeploymentUid,
+            mergeConfirm: snapshot.mergeConfirm ? { typeId: snapshot.mergeConfirm.typeId, cost: snapshot.mergeConfirm.cost } : null,
+            canRecruit: snapshot.canRecruit,
+            canConfirmMerge: snapshot.canConfirmMerge,
+            canStartNextWave: snapshot.canStartNextWave,
+            deployedCount: snapshot.deployedCount,
+            message: snapshot.message,
+        };
+    }
+
+    /** 诊断辅助：把当前所有已跟踪按钮的状态打印到控制台（仅 debug 开关打开时）。 */
+    debugDumpButtons(): void {
+        if (!isV2InputDebugEnabled()) {
+            return;
+        }
+        const buttons: Record<string, unknown> = {};
+        for (const [node, button] of this.debugButtons) {
+            buttons[node.name] = this.describeButton(button);
+        }
+        v2InputLog('DUMP_BUTTONS', { snapshot: this.debugSnapshotBrief(), buttons });
+    }
+
+    /** 诊断辅助：状态变化时打印关键按钮的 active/enabled（仅 debug 开关打开时，且只在变化时输出）。 */
+    private debugTrackState(): void {
+        if (!isV2InputDebugEnabled()) {
+            return;
+        }
+        const watch: Array<[string, UIButton]> = [
+            ['ConfirmMerge', this.confirmButton],
+            ['CancelMerge', this.cancelMergeButton],
+            ['RefreshOffers', this.refreshOffersButton],
+            ['StartWave', this.startButton],
+        ];
+        for (const [name, button] of watch) {
+            if (!button) {
+                continue;
+            }
+            const node = button.node;
+            const key = `${node.active}|${node.activeInHierarchy}|${button.isEnabled()}`;
+            if (this.lastDebugState.get(name) !== key) {
+                this.lastDebugState.set(name, key);
+                v2InputLog('STATE_CHANGE', {
+                    node: name,
+                    ...this.describeButton(button),
+                    snapshot: this.debugSnapshotBrief(),
+                });
+            }
         }
     }
 }

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const port = Number(process.env.V2_BROWSER_PORT ?? 8765);
+const port = Number(process.env.V2_BROWSER_PORT ?? 8767);
 
 const mime = new Map([
     ['.html', 'text/html; charset=utf-8'],
@@ -52,6 +52,15 @@ const server = http.createServer((req, res) => {
         });
         fs.createReadStream(filePath).pipe(res);
     });
+});
+
+server.on('error', (error) => {
+    if (error && error.code === 'EADDRINUSE') {
+        console.error(`Port ${port} is already in use. Set V2_BROWSER_PORT to another port, e.g. V2_BROWSER_PORT=8768 npm run serve:v2-browser`);
+    } else {
+        console.error(error);
+    }
+    process.exit(1);
 });
 
 server.listen(port, '127.0.0.1', () => {

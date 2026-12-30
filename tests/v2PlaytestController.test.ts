@@ -168,6 +168,97 @@ describe('F 阶段隔离可玩原型控制器', () => {
         controller.destroy();
     });
 
+    it('刷新可用性由控制器统一判断：待部署/已有选项/满槽/能量不足/已结束', () => {
+        const controller = new V2PlaytestController({ initialEnergy: 120, rng: ALWAYS_RAPID_RNG });
+        // 已有默认三选一选项 → has-offers
+        let snapshot = controller.getSnapshot();
+        assert.equal(snapshot.canRefreshOffers, false);
+        assert.equal(snapshot.refreshBlockReason, 'has-offers');
+        assert.equal(controller.generateOffers(), false);
+
+        // 招募后待部署 → pending-deployment
+        assert.equal(controller.chooseOffer(0), true);
+        snapshot = controller.getSnapshot();
+        assert.equal(snapshot.canRefreshOffers, false);
+        assert.equal(snapshot.refreshBlockReason, 'pending-deployment');
+        assert.equal(controller.generateOffers(), false);
+
+        // 部署两座 rapid 填满 3 个槽位之前还有空位；这里直接构造填满 3 槽
+        controller.handleSlotClick('slot-1');
+        assert.equal(controller.getSnapshot().canRefreshOffers, true);
+        assert.equal(controller.getSnapshot().refreshBlockReason, null);
+        // 生成新选项 → has-offers
+        assert.equal(controller.generateOffers(), true);
+        assert.equal(controller.getSnapshot().refreshBlockReason, 'has-offers');
+        assert.equal(controller.chooseOffer(0), true);
+        controller.handleSlotClick('slot-2');
+        assert.equal(controller.generateOffers(), true);
+        assert.equal(controller.chooseOffer(0), true);
+        controller.handleSlotClick('slot-3');
+        snapshot = controller.getSnapshot();
+        assert.equal(snapshot.deployedCount, 3);
+        assert.equal(snapshot.canRefreshOffers, false);
+        assert.equal(snapshot.refreshBlockReason, 'slots-full');
+        assert.equal(controller.generateOffers(), false);
+        assert.match(controller.getSnapshot().message, /部署位已满/);
+        controller.destroy();
+
+        // 能量不足 → insufficient-energy，且带缺口
+        const zero = new V2PlaytestController({
+            initialEnergy: 20,
+            rng: ALWAYS_RAPID_RNG,
+            offerRng: ALWAYS_RAPID_RNG,
+        });
+        assert.equal(zero.chooseOffer(0), true);
+        zero.handleSlotClick('slot-1'); // 能量 0，slot-1 占用，还有空槽
+        const z = zero.getSnapshot();
+        assert.equal(z.energy, 0);
+        assert.equal(z.canRefreshOffers, false);
+        assert.equal(z.refreshBlockReason, 'insufficient-energy');
+        assert.equal(z.refreshEnergyShortfall, 20);
+        assert.equal(zero.generateOffers(), false);
+        assert.match(zero.getSnapshot().message, /能量不足/);
+        zero.destroy();
+    });
+
+    it('生命归零时进入失败结算并停止生成敌人和攻击', () => {
+        const zeroDamageOverrides: TowerFireProfileOverrides = {
+            rapid: { 1: { damage: 0 }, 2: { damage: 0 }, 3: { damage: 0 } },
+            heavy: { 1: { damage: 0 }, 2: { damage: 0 }, 3: { damage: 0 } },
+        };
+        const controller = new V2PlaytestController({
+            initialEnergy: 120,
+            rng: ALWAYS_RAPID_RNG,
+            offerRng: ALWAYS_RAPID_RNG,
+            profileOverrides: zeroDamageOverrides,
+        });
+        recruitAndDeploy(controller, 'slot-1', 'rapid');
+        assert.equal(controller.startNextWave(), true);
+
+        let guard = 0;
+        while (controller.getSnapshot().phase === 'running' && guard < 40000) {
+            controller.update(0.05);
+            guard += 1;
+        }
+        const snapshot = controller.getSnapshot();
+        assert.equal(snapshot.phase, 'lost');
+        assert.equal(snapshot.lives, 0);
+        assert.ok(snapshot.leaks >= snapshot.maxLives, '至少漏掉等于初始生命的敌人数');
+        assert.equal(controller.getSimulation().status, 'lost');
+        assert.match(snapshot.message, /失败/);
+        // 失败后不能再开始下一波/招募/合成
+        assert.equal(controller.startNextWave(), false);
+        assert.equal(controller.generateOffers(), false);
+        assert.equal(snapshot.canStartNextWave, false);
+        // 继续推进不会产生更多击杀或敌人
+        const leaksAtLost = snapshot.leaks;
+        for (let i = 0; i < 100; i += 1) {
+            controller.update(0.05);
+        }
+        assert.equal(controller.getSnapshot().leaks, leaksAtLost);
+        controller.destroy();
+    });
+
     it('固定短局可以推进出生、攻击、漏怪结算、波次收入和最终胜利', () => {
         const controller = new V2PlaytestController({
             rng: sequenceRng([0, 0, 0, 0.99, 0.99, 0.99]),

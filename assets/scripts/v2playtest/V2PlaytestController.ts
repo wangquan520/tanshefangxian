@@ -73,9 +73,22 @@ export interface V2PlaytestSnapshot {
     canDeploy: boolean;
     canStartNextWave: boolean;
     canConfirmMerge: boolean;
+    /** 是否可以生成/刷新下一组招募选项（业务规则在控制器统一判断，UI 只负责展示）。 */
+    canRefreshOffers: boolean;
+    /** 不能刷新时的原因；可刷新时为 null。 */
+    refreshBlockReason: V2PlaytestRefreshBlockReason | null;
+    /** 距离下一次可招募还差多少能量；已够时为 0。 */
+    refreshEnergyShortfall: number;
     nextWaveLabel: string;
     slots: readonly V2PlaytestSlotSnapshot[];
 }
+
+export type V2PlaytestRefreshBlockReason =
+    | 'ended'
+    | 'pending-deployment'
+    | 'has-offers'
+    | 'slots-full'
+    | 'insufficient-energy';
 
 export interface V2PlaytestControllerOptions {
     seed?: number;
@@ -197,9 +210,8 @@ export class V2PlaytestController {
 
         const deployedCount = this.roster.listDeployed().length;
         // 费用来自 TowerConfig；这里直接读取允许类型，避免依赖未公开的内部 RNG。
-        const minimumCost = Math.min(
-            ...V2_PLAYTEST_ECONOMY.allowedTowerTypes.map((typeId) => this.getTowerCost(typeId)),
-        );
+        const minimumCost = this.getMinimumRecruitCost();
+        const refresh = this.getRefreshAvailability();
 
         return {
             phase: this.phase,
@@ -228,25 +240,75 @@ export class V2PlaytestController {
                 (this.phase === 'ready' || this.phase === 'wave_cleared') && deployedCount > 0,
             canConfirmMerge:
                 this.mergeConfirm !== null && this.roster.canAfford(this.mergeConfirm.cost),
+            canRefreshOffers: refresh.canRefresh,
+            refreshBlockReason: refresh.reason,
+            refreshEnergyShortfall: refresh.energyShortfall,
             nextWaveLabel: this.getNextWaveLabel(),
             slots,
         };
     }
 
+    /**
+     * 统一的“刷新招募选项”可用性判断（业务规则在控制器层，UI 只负责展示）。
+     * 顺序：已结束 → 待部署 → 已有选项 → 部署位已满 → 能量不足。
+     */
+    getRefreshAvailability(): {
+        canRefresh: boolean;
+        reason: V2PlaytestRefreshBlockReason | null;
+        energyShortfall: number;
+    } {
+        const minimumCost = this.getMinimumRecruitCost();
+        const energyShortfall = Math.max(0, minimumCost - this.roster.getEnergy());
+        if (this.phase === 'won' || this.phase === 'lost') {
+            return { canRefresh: false, reason: 'ended', energyShortfall };
+        }
+        if (this.pendingDeploymentUid) {
+            return { canRefresh: false, reason: 'pending-deployment', energyShortfall };
+        }
+        if (this.offers.length > 0) {
+            return { canRefresh: false, reason: 'has-offers', energyShortfall };
+        }
+        const hasEmptySlot = this.roster.getSlots().some((slot) => !slot.towerUid);
+        if (!hasEmptySlot) {
+            return { canRefresh: false, reason: 'slots-full', energyShortfall };
+        }
+        if (energyShortfall > 0) {
+            return { canRefresh: false, reason: 'insufficient-energy', energyShortfall };
+        }
+        return { canRefresh: true, reason: null, energyShortfall: 0 };
+    }
+
+    private getMinimumRecruitCost(): number {
+        return Math.min(
+            ...V2_PLAYTEST_ECONOMY.allowedTowerTypes.map((typeId) => this.getTowerCost(typeId)),
+        );
+    }
+
     /** 生成三选一招募选项；只开放 rapid/heavy。 */
     generateOffers(): boolean {
-        if (this.phase === 'won' || this.phase === 'lost') {
+        const availability = this.getRefreshAvailability();
+        if (availability.reason === 'ended') {
             this.message = '本局已结束，不能继续招募。';
             return false;
         }
-        if (this.pendingDeploymentUid) {
+        if (availability.reason === 'pending-deployment') {
             this.message = '请先把已招募炮塔部署到空位。';
             return false;
         }
+        if (availability.reason === 'has-offers') {
+            this.message = '当前已有招募选项，请先选择一个。';
+            return false;
+        }
+        if (availability.reason === 'slots-full') {
+            this.message = '部署位已满，请先合成释放空位。';
+            return false;
+        }
+        if (availability.reason === 'insufficient-energy') {
+            this.message = `能量不足：至少需要 ${this.getMinimumRecruitCost()} 点能量才能招募。`;
+            return false;
+        }
 
-        const minimumCost = Math.min(
-            ...V2_PLAYTEST_ECONOMY.allowedTowerTypes.map((typeId) => this.getTowerCost(typeId)),
-        );
+        const minimumCost = this.getMinimumRecruitCost();
         if (!this.roster.canAfford(minimumCost)) {
             this.message = `能量不足：至少需要 ${minimumCost} 点能量才能招募。`;
             return false;

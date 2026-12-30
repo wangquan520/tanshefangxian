@@ -271,11 +271,19 @@ function render() {
         ? snapshot.nextWaveLabel || (snapshot.waveIndex === 0 ? '开始第一波' : '开始下一波')
         : (snapshot.phase === 'running' ? '战斗进行中…' : '等待部署或波次清空');
 
-    refreshBtn.disabled = snapshot.pendingDeploymentUid !== null
-        || snapshot.phase === 'won'
-        || snapshot.phase === 'lost'
-        || snapshot.offers.length > 0;
-    refreshBtn.textContent = snapshot.offers.length > 0 ? '已有招募选项' : '生成下一组招募选项';
+    // 刷新可用性规则统一由控制器快照给出（canRefreshOffers / refreshBlockReason），
+    // UI 只负责展示，不在适配层重复业务判断。
+    refreshBtn.disabled = !snapshot.canRefreshOffers;
+    const refreshBlockText = {
+        'has-offers': '已有招募选项',
+        'pending-deployment': '请先部署已招募炮塔',
+        'slots-full': '部署位已满，请先合成释放空位',
+        'insufficient-energy': `能量不足（至少 ${(snapshot.refreshEnergyShortfall ?? 0) + snapshot.energy}）`,
+        'ended': '本局已结束',
+    };
+    refreshBtn.textContent = snapshot.canRefreshOffers
+        ? '生成下一组招募选项'
+        : (refreshBlockText[snapshot.refreshBlockReason] ?? '无法刷新');
 
     if (snapshot.mergeConfirm) {
         mergeBox.classList.add('show');
