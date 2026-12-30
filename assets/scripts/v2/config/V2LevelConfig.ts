@@ -86,6 +86,37 @@ export function getV2StarThresholds(level?: Pick<V2LevelConfig, 'starThresholds'
     return level?.starThresholds ?? V2_STAR_THRESHOLDS;
 }
 
+/**
+ * 六关首通奖励（G1 临时测试数据，用于验证成长与进度闭环；不是 G4 最终经济平衡结论）。
+ * 按关卡 id 映射金币数量。
+ */
+export const V2_FIRST_CLEAR_REWARD_COINS: Readonly<Record<string, number>> = Object.freeze({
+    'level-01': 100,
+    'level-02': 150,
+    'level-03': 200,
+    'level-04': 250,
+    'level-05': 300,
+    'level-06': 350,
+});
+
+/** 读取关卡首通奖励；未知关卡返回 0 */
+export function getV2FirstClearReward(levelId: string): number {
+    const value = V2_FIRST_CLEAR_REWARD_COINS[levelId];
+    return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+/** 按关卡 id 读取主题框架信息 */
+export function getV2LevelThemeById(levelId: string): { id: string; order: number; name: string; theme: string } | null {
+    const found = V2_LEVEL_THEMES.find((t) => t.id === levelId);
+    return found ? { ...found } : null;
+}
+
+/** 按关卡序号读取主题框架信息 */
+export function getV2LevelThemeByOrder(order: number): { id: string; order: number; name: string; theme: string } | null {
+    const found = V2_LEVEL_THEMES.find((t) => t.order === order);
+    return found ? { ...found } : null;
+}
+
 /** 关卡是否解锁：第 1 关始终解锁，其余需要上一关通关 */
 export function isV2LevelUnlocked(levelOrder: number, unlockedLevel: number): boolean {
     if (!Number.isInteger(levelOrder) || levelOrder < 1 || levelOrder > V2_PRODUCTION_RULES.levelCount) {

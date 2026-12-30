@@ -36,7 +36,7 @@ export const V2_ECONOMY_CONFIG: V2EconomyConfig = Object.freeze({
     maxTowerLevel: 3 as const,
 });
 
-/** 永久成长：每项最多 5 级；金币价格由成长配置统一管理 */
+/** 永久成长：每项最多 5 级；金币价格由成长配置统一管理（G1 定稿，见下方价格表） */
 export const V2_PERMANENT_UPGRADE_MAX_LEVEL = 5;
 
 export const V2_PERMANENT_UPGRADE_EFFECTS = Object.freeze({
@@ -54,7 +54,15 @@ export interface V2PermanentUpgradeCosts {
     baseHealth: readonly number[];
 }
 
-/** 金币价格占位（G4 平衡时再调整）；数组下标 = 下一级的等级（0→1 用 [0]） */
+/**
+ * 永久成长正式价格表（G1 定稿）。
+ *
+ * 数组下标 = 下一级的等级（0→1 用 [0]），每项 5 级总价：
+ *  - startingEnergy：50 / 100 / 200 / 400 / 800，合计 1550
+ *  - towerDamage：60 / 120 / 240 / 480 / 960，合计 1860
+ *  - baseHealth：70 / 140 / 280 / 560 / 1120，合计 2170
+ * 三项全部满级合计 5580 金币。G1 不允许随意修改；G4 依据关卡奖励、消耗与通关数据再验证。
+ */
 export const V2_PERMANENT_UPGRADE_COSTS: V2PermanentUpgradeCosts = Object.freeze({
     startingEnergy: [50, 100, 200, 400, 800] as const,
     towerDamage: [60, 120, 240, 480, 960] as const,
