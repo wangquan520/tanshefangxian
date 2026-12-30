@@ -36,6 +36,9 @@ import {
 } from './V2BattleTypes';
 import type { V2Progression } from '../progression/V2Progression';
 import type { V2SaveAdapter } from '../adapters/V2SaveAdapter';
+import { V2AdService } from '../ads/V2AdService';
+import { V2_REVIVE_RULE } from '../config/V2EconomyConfig';
+import type { BattleCombatStatsSink } from '../../battle/BattleStats';
 
 export interface V2BattleControllerOptions {
     levelId: string;
@@ -49,10 +52,18 @@ export interface V2BattleControllerOptions {
     offerRng?: TowerRng;
     /** 测试注入：是否跳过自动开局 */
     autoStart?: boolean;
-    /** 普通通关奖励（G2 默认 0） */
+    /** 普通通关奖励（G2 默认 0；G4 不传时按关卡奖励表结算） */
     clearRewardCoins?: number;
     /** 是否发放首通奖励（默认 true） */
     grantFirstClearReward?: boolean;
+    /** G4：是否使用关卡奖励表（默认 true；G2 测试传 clearRewardCoins 时走旧模式） */
+    useLevelRewardTable?: boolean;
+    /** G4：失败后是否停留 DEFEAT 等待玩家决定是否看广告复活（默认 false，失败立即结算，兼容 G2 行为） */
+    enableReviveFlow?: boolean;
+    /** G4：广告服务（默认使用 Stub 适配器；仅 enableReviveFlow 或广告奖励调用时使用） */
+    adService?: V2AdService;
+    /** G4：可选战斗统计钩子（模拟/统计用，不影响战斗规则） */
+    stats?: BattleCombatStatsSink;
 }
 
 const DEFAULT_SEED = 20261230;
@@ -67,8 +78,14 @@ export class V2BattleController {
     private readonly adapter: V2BattlefieldAdapter;
     private readonly mergeSystem: TowerMergeSystem;
     private readonly offerRng: TowerRng;
-    private readonly clearRewardCoins: number;
+    private readonly clearRewardCoins: number | undefined;
     private readonly grantFirstClearReward: boolean;
+    private readonly useLevelRewardTable: boolean;
+    private readonly enableReviveFlow: boolean;
+    private readonly adService: V2AdService;
+    private revivedThisRun = false;
+    private goldDoubleClaimedThisRun = false;
+    private reviveInProgress = false;
 
     private state: V2BattleStateValue = V2BattleState.PREPARING;
     private waveSettled = false;
@@ -95,8 +112,11 @@ export class V2BattleController {
         this.levelConfig = config;
         this.progression = options.progression;
         this.save = options.save;
-        this.clearRewardCoins = options.clearRewardCoins ?? 0;
+        this.clearRewardCoins = options.clearRewardCoins;
         this.grantFirstClearReward = options.grantFirstClearReward !== false;
+        this.useLevelRewardTable = options.useLevelRewardTable ?? true;
+        this.enableReviveFlow = options.enableReviveFlow === true;
+        this.adService = options.adService ?? new V2AdService();
 
         const seed = options.seed ?? DEFAULT_SEED;
         this.offerRng = options.offerRng ?? createTowerRng(seed);
@@ -119,6 +139,7 @@ export class V2BattleController {
             towerDamageBonus: damageBonus,
             rng: () => battleRng.next(),
             bus,
+            stats: options.stats,
         };
         this.adapter = new V2BattlefieldAdapter(adapterOptions);
         this.roster = new TowerRoster({
@@ -458,6 +479,10 @@ export class V2BattleController {
         if (this.destroyed) {
             return;
         }
+        // G4：DEFEAT 等待复活决策时视为暂停（enableReviveFlow）
+        if (this.state === V2BattleState.DEFEAT && this.enableReviveFlow && this.paused) {
+            return;
+        }
         if (this.state !== V2BattleState.RUNNING) {
             return;
         }
@@ -528,8 +553,121 @@ export class V2BattleController {
             return;
         }
         this.state = V2BattleState.DEFEAT;
+        if (this.enableReviveFlow && !this.revivedThisRun) {
+            // G4：停留 DEFEAT 等待玩家选择「看广告复活」或「放弃」；不结算、不写失败统计
+            this.paused = true;
+            this.message = `防线被突破，战斗失败于第 ${this.waveIndex} 波。可看广告复活一次（+${V2_REVIVE_RULE.reviveLives} 生命），或结束本局。`;
+            return;
+        }
         this.message = `防线被突破，战斗失败于第 ${this.waveIndex} 波。`;
         this.settleOnce(false);
+    }
+
+    /**
+     * G4：失败时请求看激励视频复活（每局最多 1 次；成功后恢复 2 生命，不超过最大生命，从当前波次继续）。
+     * 仅当 enableReviveFlow 且处于 DEFEAT（未结算、未复活过）时可用。
+     * 广告失败/取消/未完整播放不复活、不扣任何数据；完成后返回统一结果。
+     */
+    async requestRevive(): Promise<import('../ads/V2AdService').V2RewardedAdResult> {
+        const placement = 'revive' as const;
+        if (this.destroyed || !this.enableReviveFlow || this.state !== V2BattleState.DEFEAT || this.revivedThisRun || this.settled) {
+            return { ok: false, status: 'not_available' as const, reason: 'revive-not-allowed', placement };
+        }
+        if (this.reviveInProgress) {
+            return { ok: false, status: 'busy' as const, reason: 'busy', placement };
+        }
+        this.reviveInProgress = true;
+        try {
+            const result = await this.adService.show('revive');
+            if (!result.ok) {
+                return result;
+            }
+            const livesBefore = this.adapter.getLives();
+            const maxLives = this.adapter.getMaxLives();
+            const revivedLives = V2AdService.computeReviveLives(livesBefore, maxLives);
+            if (!this.adapter.reviveWithLives(revivedLives)) {
+                return { ok: false, status: 'failed', reason: 'revive-failed', placement };
+            }
+            this.revivedThisRun = true;
+            this.paused = false;
+            this.state = V2BattleState.RUNNING;
+            this.message = `复活成功！生命恢复至 ${this.adapter.getLives()}/${maxLives}，从第 ${this.waveIndex} 波继续。`;
+            return result;
+        } catch {
+            return { ok: false, status: 'failed', reason: 'exception', placement };
+        } finally {
+            this.reviveInProgress = false;
+        }
+    }
+
+    /** G4：放弃复活，立即按失败结算（只记录失败统计，不发奖励） */
+    abandonAfterDefeat(): boolean {
+        if (this.destroyed || this.state !== V2BattleState.DEFEAT || this.settled) {
+            return false;
+        }
+        this.paused = false;
+        this.message = '已放弃复活，按失败结算。';
+        this.settleOnce(false);
+        return true;
+    }
+
+    getReviveState(): { canRevive: boolean; reviveUsed: boolean; reviveInProgress: boolean } {
+        return {
+            canRevive: this.enableReviveFlow && this.state === V2BattleState.DEFEAT && !this.revivedThisRun && !this.settled,
+            reviveUsed: this.revivedThisRun,
+            reviveInProgress: this.reviveInProgress,
+        };
+    }
+
+    /**
+     * G4：胜利结算后看激励视频领取额外金币（基础金币奖励的 50%，每次胜利最多一次）。
+     * 仅当已胜利结算且 saved=true、本次尚未领取时可用；广告失败/取消/重复回调不发奖励。
+     */
+    async claimVictoryGoldDouble(): Promise<import('../ads/V2AdService').V2RewardedAdResult> {
+        const placement = 'gold_double' as const;
+        if (
+            this.destroyed ||
+            this.result === null ||
+            !this.result.victory ||
+            this.result.saved === false ||
+            this.goldDoubleClaimedThisRun
+        ) {
+            return { ok: false, status: 'not_available' as const, reason: 'gold-double-not-allowed', placement };
+        }
+        const result = await this.adService.show('gold_double');
+        if (!result.ok) {
+            return result;
+        }
+        // 重复回调保护：广告服务串行 + 再次检查标记
+        if (this.goldDoubleClaimedThisRun) {
+            return { ok: false, status: 'failed', reason: 'already-claimed', placement };
+        }
+        const base = this.result.rewardCoins;
+        const bonus = V2AdService.computeGoldDoubleBonus(base);
+        if (bonus <= 0) {
+            return { ok: true, status: 'success', placement };
+        }
+        this.goldDoubleClaimedThisRun = true;
+        this.result.adGoldBonusCoins = bonus;
+        this.result.rewardCoins = base + bonus;
+        const added = this.progression.addCoinsForReward(bonus);
+        if (!added) {
+            this.result.adGoldBonusCoins = 0;
+            this.result.rewardCoins = base;
+            this.goldDoubleClaimedThisRun = false;
+            return { ok: false, status: 'failed', reason: 'save-failed', placement };
+        }
+        this.message = `观看广告成功：额外获得 ${bonus} 金币。`;
+        return result;
+    }
+
+    getVictoryGoldDoubleState(): { canClaim: boolean; claimed: boolean; bonus: number } {
+        const base = this.result && this.result.victory ? this.result.rewardCoins - (this.result.adGoldBonusCoins ?? 0) : 0;
+        return {
+            canClaim: this.result !== null && this.result.victory && this.result.saved !== false && !this.goldDoubleClaimedThisRun,
+            claimed: this.goldDoubleClaimedThisRun,
+            bonus: V2AdService.computeGoldDoubleBonus(base),
+        };
     }
 
     /** 结算只执行一次 */
@@ -564,6 +702,7 @@ export class V2BattleController {
                 levelConfig: this.levelConfig,
                 clearRewardCoins: this.clearRewardCoins,
                 grantFirstClearReward: this.grantFirstClearReward,
+                useLevelRewardTable: this.useLevelRewardTable,
             },
         );
         if (victory) {
@@ -649,6 +788,7 @@ export class V2BattleController {
             levelOrder: this.levelConfig.order,
             waveIndex: this.waveIndex,
             waveCount: this.waveManager.waveCount,
+            durationSec: Math.round(this.battleElapsedSec * 1000) / 1000,
             isBossWave: this.waveManager.isBossWave(this.waveIndex),
             isBossAlive: this.adapter.hasBossSpawned() && !this.adapter.isBossDefeated(),
             energy: this.roster.getEnergy(),

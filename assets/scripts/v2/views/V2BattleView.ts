@@ -41,6 +41,7 @@ import { TowerSlotView } from '../ui/battle/TowerSlotView';
 import { MergePreview } from '../ui/battle/MergePreview';
 import { PausePanel } from '../ui/battle/PausePanel';
 import { ResultPanel } from '../ui/battle/ResultPanel';
+import { V2BattleTutorial } from '../ui/battle/V2BattleTutorial';
 import { V2Button } from '../ui/common/V2Button';
 import { BattlefieldView } from './battle/BattlefieldView';
 import { V2TowerView } from './battle/V2TowerView';
@@ -85,6 +86,8 @@ export class V2BattleView {
     private mergePreview!: MergePreview;
     private pausePanel!: PausePanel;
     private resultPanel!: ResultPanel;
+    private tutorial: V2BattleTutorial | null = null;
+    private lastTutorialStep = -1;
     private slotViews: TowerSlotView[] = [];
     private startButton!: V2Button;
     private pauseButton!: V2Button;
@@ -288,6 +291,21 @@ export class V2BattleView {
 
         this.resultPanel = new ResultPanel(this.root, {
             onBackToLevelSelect: () => this.goToLevelSelect(),
+            onWatchGoldAd: () => {
+                void this.onWatchGoldAd();
+            },
+            onWatchReviveAd: () => {
+                void this.onWatchReviveAd();
+            },
+            onGiveUpRevive: () => this.onGiveUpRevive(),
+            onSound: (event) => this.audio.playEvent(event),
+        });
+
+        // G4：第一关新手引导（只在 level-01 且 tutorialDone=false 时显示）
+        this.tutorial = new V2BattleTutorial({
+            parent: this.root,
+            save: this.runtime.save,
+            levelId: this.levelId,
             onSound: (event) => this.audio.playEvent(event),
         });
     }
@@ -298,12 +316,14 @@ export class V2BattleView {
             progression: this.runtime.progression,
             save: this.runtime.save,
             seed: this.seed,
+            enableReviveFlow: true,
         });
         this.lastState = '';
         this.lastWaveIndex = 0;
         this.lastBossAlive = false;
         this.lastResultKey = '';
         this.lastKills = 0;
+        this.lastTutorialStep = -1;
     }
 
     private cleanupViews(): void {
@@ -318,6 +338,8 @@ export class V2BattleView {
         this.mergePreview?.destroy();
         this.pausePanel?.destroy();
         this.resultPanel?.destroy();
+        this.tutorial?.destroy();
+        this.tutorial = null;
         for (const slot of this.slotViews) {
             slot.destroy();
         }
@@ -360,14 +382,60 @@ export class V2BattleView {
         this.processBattleFx(paused ? 0 : dtSec, s);
         this.processStateTransitions(s);
 
-        // 结算面板
-        const panelState = this.resultPanel.update(s.result);
-        if (panelState.becameVisible && this.lastResultKey !== `${s.result?.levelId}:${s.result?.victory}`) {
-            this.lastResultKey = `${s.result?.levelId}:${s.result?.victory}`;
-            const victory = panelState.victory;
-            this.audio.playEvent(victory ? 'victory' : 'defeat');
-            this.effectView.spawn(victory ? 'victory' : 'defeat', 0, 0);
+        // 结算面板（G4：带广告/复活状态）
+        const reviveState = this.controller.getReviveState();
+        const goldState = this.controller.getVictoryGoldDoubleState();
+        const adState = {
+            canGoldDouble: goldState.canClaim,
+            goldDoubleClaimed: goldState.claimed,
+            goldDoubleBonus: goldState.bonus,
+            awaitingRevive: reviveState.canRevive,
+            reviveUsed: reviveState.reviveUsed,
+        };
+        const showResultPanel = s.result !== null || reviveState.canRevive;
+        if (showResultPanel && s.result === null) {
+            // 等待复活决策（尚未结算）：面板以失败样式显示但无结果对象
+            const pendingResult = this.buildPendingDefeatResult(s);
+            const panelState = this.resultPanel.update(pendingResult, adState);
+            if (panelState.becameVisible && this.lastResultKey !== `${s.levelId}:defeat-pending`) {
+                this.lastResultKey = `${s.levelId}:defeat-pending`;
+                this.audio.playEvent('defeat');
+                this.effectView.spawn('defeat', 0, 0);
+            }
+        } else {
+            const panelState = this.resultPanel.update(s.result, adState);
+            if (panelState.becameVisible && this.lastResultKey !== `${s.result?.levelId}:${s.result?.victory}`) {
+                this.lastResultKey = `${s.result?.levelId}:${s.result?.victory}`;
+                const victory = panelState.victory;
+                this.audio.playEvent(victory ? 'victory' : 'defeat');
+                this.effectView.spawn(victory ? 'victory' : 'defeat', 0, 0);
+            }
         }
+
+        // 第一关新手引导
+        this.tutorial?.update(s, dtSec);
+    }
+
+    /** 等待复活决策时用于结算面板展示的「待定失败结果」（不写入存档） */
+    private buildPendingDefeatResult(s: V2BattleSnapshot) {
+        return {
+            levelId: s.levelId,
+            levelOrder: s.levelOrder,
+            victory: false,
+            stars: 0,
+            kills: s.kills,
+            leaks: s.leaks,
+            waveReached: s.waveIndex,
+            waveCount: s.waveCount,
+            durationSec: s.durationSec,
+            livesRemaining: s.lives,
+            maxLives: s.maxLives,
+            bossDefeated: false,
+            battleGold: s.battleGold,
+            rewardCoins: 0,
+            firstClearRewardGranted: false,
+            saved: true,
+        };
     }
 
     private updateTopButtons(s: V2BattleSnapshot): void {
@@ -508,6 +576,50 @@ export class V2BattleView {
         settings.muted = muted;
         settings.sound = !muted;
         this.runtime.save.save();
+    }
+
+    /** G4：胜利后看广告领取额外金币 */
+    private async onWatchGoldAd(): Promise<void> {
+        const result = await this.controller.claimVictoryGoldDouble();
+        if (result.ok) {
+            this.audio.playEvent('ui_button');
+            const s = this.controller.getSnapshot();
+            if (s.result && this.resultPanel) {
+                this.resultPanel.refreshForAd(s.result, this.buildAdState());
+            }
+        } else {
+            this.messageLabel.string = `广告未完成（${result.status}），未发放额外金币`;
+        }
+    }
+
+    /** G4：失败后看广告复活 */
+    private async onWatchReviveAd(): Promise<void> {
+        const result = await this.controller.requestRevive();
+        if (result.ok) {
+            this.audio.playEvent('ui_button');
+            this.messageLabel.string = this.controller.getSnapshot().message;
+        } else {
+            this.messageLabel.string = `广告未完成（${result.status}），未复活`;
+        }
+    }
+
+    /** G4：放弃复活，按失败结算 */
+    private onGiveUpRevive(): void {
+        if (this.controller.abandonAfterDefeat()) {
+            this.audio.playEvent('ui_button');
+        }
+    }
+
+    private buildAdState() {
+        const reviveState = this.controller.getReviveState();
+        const goldState = this.controller.getVictoryGoldDoubleState();
+        return {
+            canGoldDouble: goldState.canClaim,
+            goldDoubleClaimed: goldState.claimed,
+            goldDoubleBonus: goldState.bonus,
+            awaitingRevive: reviveState.canRevive,
+            reviveUsed: reviveState.reviveUsed,
+        };
     }
 
     /** 重新开始：销毁旧控制器与战斗表现层，重建控制器与战场视图（不重复创建 UI 组件） */
