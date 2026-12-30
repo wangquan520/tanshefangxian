@@ -72,8 +72,23 @@
 
 ## 6. 最终发布判定
 
-**CONDITIONAL PASS（有条件通过）**
+**CONDITIONAL PASS（有条件通过）—— ChatGPT G5 评审结论（2026-12-30）**
 
-- P0 项（构建、场景、UI 预览布局、存档、广告生产安全、性能稳定性、自动化、六关完整回归、v1 隔离）全部通过；
-- 未验证项均为**环境依赖项**：微信开发者工具导入、真机 Android/iPhone 游玩、真机正式广告位播放、平台隐私配置。需在有真机与正式 AppID/广告位后进行真机复测并回填 `V2_SMOKE_TEST.md` / `V2_DEVICE_COMPATIBILITY.md` / `V2_AD_ACCEPTANCE.md`；
-- 已知 P2：刘海屏安全区未做内缩补偿；第六关通关率 66.7%（较目标上限 +1.7%，G4 已记录不强制修改）。
+ChatGPT 评审结论：认可 G5 代码交付与本地验证（T3 存档 / T5 性能 / T6 回归 / T7 文档 通过；T1 构建 / T2 UI / T4 广告 / T8 发布安全 条件通过），**当前不批准正式上线；暂不打 `v2-g5-verified` tag，不合并 master**，待以下 P0 发布环境验收完成后打 tag。已按评审要求补充 3 条广告契约断言（`V2G5AdProduction.test.ts` 共 10 项；全量测试 696 项通过）。
+
+上线前必须处理（ChatGPT P0/P1）：
+
+| 优先级 | 项 | 当前状态 | 处理方式 |
+|---|---|---|---|
+| P0 | 微信开发者工具导入运行 | 未验证 | ①已确认构建退出码 36 = `BuildExitCode.BUILD_SUCCESS`（Cocos 3.8.8 源码枚举，非失败）；②CLI 服务端口需用 `微信开发者工具.exe --enable-service-port` 启动（已实测 CLI 可连通，返回 `IDE server has started, listening on http://127.0.0.1:28457`）；③当前工具**未登录微信**，`cli.bat open` 返回 `不存在此 AppID (code 10)`，需人工登录开发者工具/有该 AppID 权限后导入 `build/wechatgame` 并验证启动、场景切换、六关进入与战斗 |
+| P0 | Android / iPhone 真机验收 | 未验证 | 至少各一台真机：横屏、刘海/圆角/安全区、主界面/选关/战斗/暂停/胜利/失败、触摸边界、实际 FPS/内存与连续运行 |
+| P0 | 正式广告验收 | 未验证（仅模拟 wx 与预览非微信路径） | 配置正式广告位 ID（`globalThis.__TANCE_CONFIG__.adunitIds` 或 `configureAdUnitIds`），真机验证完整播放发奖/关闭不发/断网与加载失败不发/连点不重复/复活成功/取消/异常 |
+| P0 | 微信真实存档验收 | 未验证（Node + 预览已验证） | 真机首次启动、通关退出重进、金币/星级/解锁/引导状态、重复通关不重复领奖 |
+| P1 | 微信平台发布配置 | 待项目方确认 | 隐私保护指引、用户协议、素材授权、广告组件与 AppID/发布版本配置 |
+
+本地已完成的辅助工作：
+- Cocos 3.8.8 源码 `BuildExitCode` 枚举：`PARAM_ERROR=32, BUILD_FAILED=34, BUILD_SUCCESS=36, BUILD_BUSY=37, UNKNOWN_ERROR=50`，退出码 36 为构建成功。
+- 微信开发者工具 `--enable-service-port` 启动参数已使 CLI 服务端口开启（实测 CLI 可连接），阻塞点转为「工具未登录 / AppID 无权限」（`不存在此 AppID (code 10)`），非构建问题。
+- 广告默认适配器改动经 ChatGPT 评审确认方向正确、不建议回退；补充契约断言：失败状态不得被误判成功；奖励仅在真实完整播放成功后发放且幂等；正式构建默认代码路径不得使用 Stub（源码 + 构建产物扫描）。
+
+已知 P2：刘海屏安全区未做内缩补偿；第六关通关率 66.7%（较目标上限 +1.7%，G4 已记录不强制修改）。

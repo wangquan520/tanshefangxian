@@ -14,6 +14,12 @@
 | 正式广告位 ID | 未配置（`AD_UNIT_IDS` 全空；由 `globalThis.__TANCE_CONFIG__.adUnitIds` 或 `configureAdUnitIds` 运行时注入） |
 
 > G5 发布安全修复：v2 运行时默认广告适配器由「Stub 永远成功」改为 `createProductionAdAdapter()` —— 微信环境委托 `WeChatAdapter.showRewardedVideo`（真实激励视频），非微信环境返回 `unavailable`；未配置广告位返回 `not_configured` → 统一归一化为 `not_available`。**任何路径都不再默认返回成功，不存在 Mock 冒充真机验证。**
+>
+> ChatGPT G5 评审确认该改动方向正确、不建议回退，并要求补充 3 条契约断言（已实现于 `V2G5AdProduction.test.ts`）：
+> 1. `not_configured` / `not_available` / `failed` 等失败状态绝不被上层误判为成功（`ok` 恒 false、`status !== 'success'`）；
+> 2. 广告奖励仅在真实广告完整播放成功后发放且幂等（并发两次仅一次成功、失败不发、再次领取被拒）；
+> 3. 正式构建的默认代码路径不得回退到 Stub（源码断言 `V2AppContext` 默认 `createProductionAdAdapter()`、`V2AdService` 默认 `createUnavailableAdAdapter()`，构建产物扫描无测试广告 ID）。
+> 自动化测试：`V2G5AdProduction.test.ts` 共 10 项全部通过；全量 `npm test` 696 项通过。
 
 ## 2. 场景验收表
 

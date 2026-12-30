@@ -58,14 +58,17 @@
 - 提交（按顺序）：
   - `6e563df` fix(v2): G5 production-safe default ad adapter and wire runtime ads into battle view
   - `21e55fe` build(v2): G5 wechatgame landscape build config, resources subpackage and engine module trim
-  - `test(v2): G5 T3 save lifecycle and T4 production ad exception tests`
-  - `docs(v2): G5 release QA reports and release checklist`
-- G5 验收通过后创建 tag：`v2-g5-verified`，并合并至 `master`。
+  - `0e1dba5` test(v2): G5 T3 save lifecycle and T4 production ad exception tests
+  - `8c108a2` docs(v2): G5 release QA reports, evidence and release checklist
+  - `test(v2): G5 ad contract assertions per ChatGPT review`（补充 3 条广告契约断言：失败状态不得误判成功、奖励仅完整播放成功后发放且幂等、正式默认路径不得使用 Stub）
+- **G5 评审结论（ChatGPT，2026-12-30）：CONDITIONAL PASS**。当前不批准正式上线；暂不创建 `v2-g5-verified` tag、不合并 `master`，待 P0 发布环境验收（微信开发者工具导入运行、Android/iPhone 真机、正式广告位真机播放、微信真实存档）完成后打 tag 并合并。
+- 构建退出码 36 已确认为 Cocos 3.8.8 `BuildExitCode.BUILD_SUCCESS`（非失败）。
+- 微信开发者工具 CLI：需以 `--enable-service-port` 启动工具；当前工具未登录，`open` 返回 `不存在此 AppID (code 10)`，需登录有该项目 AppID 权限的账号后导入 `build/wechatgame`。
 
 ## 5. 上线前人工清单
 
-1. 开启微信开发者工具「设置 → 安全设置 → 服务端口」，导入 `build/wechatgame` 并预览。
-2. 在微信公众平台申请正式激励视频广告位 ID，注入 `__TANCE_CONFIG__.adunitIds`（`revive`、`gold_double` 两个点位）。
-3. 使用至少一台 Android 与一台 iPhone 真机按 `docs/release/V2_SMOKE_TEST.md` 第 3 节执行完整冒烟，并回填 `V2_DEVICE_COMPATIBILITY.md`、`V2_AD_ACCEPTANCE.md` 中的「未验证」项。
+1. 以 `微信开发者工具.exe --enable-service-port` 启动工具并**登录有 AppID 权限的微信账号**，导入 `build/wechatgame`，验证启动、场景切换、六关进入与战斗。
+2. 在微信公众平台申请正式激励视频广告位 ID，注入 `globalThis.__TANCE_CONFIG__.adunitIds`（`revive`、`gold_double` 两个点位），在真机验证完整播放发奖/关闭不发/断网与加载失败不发/连点不重复/复活成功/取消/异常。
+3. 使用至少一台 Android 与一台 iPhone 真机按 `docs/release/V2_SMOKE_TEST.md` 第 3 节执行完整冒烟（含横屏、安全区、真实存档退出重进），并回填 `V2_DEVICE_COMPATIBILITY.md`、`V2_AD_ACCEPTANCE.md`、`V2_SAVE_ACCEPTANCE.md` 中的「未验证」项；特别检查刘海屏 safeArea 内缩。
 4. 在微信公众平台配置隐私政策与用户协议；确认素材授权。
-5. 上传审核用代码包（`build/wechatgame`）并提交微信审核。
+5. 全部 P0 完成后打 `v2-g5-verified` tag、合并 `master` 并打正式版本 tag（如 `v2.0.0`），上传审核用代码包（`build/wechatgame`）提交微信审核。

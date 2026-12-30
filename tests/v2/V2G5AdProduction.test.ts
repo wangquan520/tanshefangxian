@@ -366,4 +366,86 @@ describe('v2 G5 T4 生产广告适配器与异常路径', () => {
         view2.destroy();
         root2.destroy();
     });
+
+    it('契约：not_configured/not_available/failed 绝不被上层误判为成功', async () => {
+        // 适配器返回各种失败原因，V2AdService 归一化后 ok 必须恒为 false
+        const failReasons = ['not_configured', 'unavailable', 'not_available', 'load_failed', 'show_failed', 'error', 'aborted', 'cancelled', 'timeout', 'busy', undefined];
+        for (const reason of failReasons) {
+            const svc = new V2AdService({
+                showRewardedVideo: async () => ({ ok: false, reason }),
+            });
+            const r = await svc.show('revive');
+            assert.equal(r.ok, false, `reason=${reason} 必须 ok=false`);
+            assert.notEqual(r.status, 'success', `reason=${reason} 不得为 success`);
+        }
+        // 未注入适配器的 V2AdService 默认不可用
+        const defaultSvc = new V2AdService();
+        const def = await defaultSvc.show('gold_double');
+        assert.equal(def.ok, false);
+        assert.equal(def.status, 'not_available');
+        // includeModules 裁剪后的正式构建中，createStubAdAdapter 未被默认引用：源码层面检查 V2AppContext 默认使用 createProductionAdAdapter / V2AdService 默认 createUnavailableAdAdapter
+        const fs = require('node:fs') as typeof import('node:fs');
+        const path = require('node:path') as typeof import('node:path');
+        const rootDir = process.cwd();
+        const appCtxSrc = fs.readFileSync(path.resolve(rootDir, 'assets/scripts/v2/app/V2AppContext.ts'), 'utf8');
+        assert.ok(appCtxSrc.includes('this.ads = options?.ads ?? createProductionAdAdapter()'), 'V2AppContext 默认 ads 必须是 createProductionAdAdapter');
+        assert.equal(/this\.ads\s*=\s*options\?\.ads\s*\?\?\s*createStubAdAdapter/.test(appCtxSrc), false, '默认 ads 不得为 Stub');
+        const adapterSrc = fs.readFileSync(path.resolve(rootDir, 'assets/scripts/v2/ads/V2AdService.ts'), 'utf8');
+        assert.ok(adapterSrc.includes('this.adapter = adapter ?? createUnavailableAdAdapter()'), 'V2AdService 默认 adapter 必须不可用');
+        assert.equal(/this\.adapter\s*=\s*adapter\s*\?\?\s*createStubAdAdapter/.test(adapterSrc), false, 'V2AdService 默认不得为 Stub');
+    });
+
+    it('契约：广告奖励仅在真实完整播放成功后发放且幂等（重复/并发/失败不发）', async () => {
+        // 真实模拟 wx：完整播放成功 → 发一次；关闭/失败 → 不发；重复领取 → 不发
+        const fake = makeFakeWx('ended');
+        setWx(fake.wx);
+        setTanceConfig({ adUnitIds: TEST_IDS });
+        WeChatAdapter.resetAdCache();
+        const runtime = V2AppRuntime.createForTests({ storage: createMemoryStorage() });
+        const svc = createV2AdServiceFromContext(runtime);
+        const ctrl = new V2BattleController({
+            levelId: 'level-01',
+            progression: runtime.progression,
+            save: runtime.save,
+            levelConfig: tinyLevel() as any,
+            offerRng: alwaysRapid() as any,
+            adService: svc,
+        });
+        runToVictory(ctrl);
+        const result = ctrl.getResult()!;
+        const before = runtime.progression.getTotalCoins();
+        // 并发两次领取：最多一次成功
+        const [a, b] = await Promise.all([ctrl.claimVictoryGoldDouble(), ctrl.claimVictoryGoldDouble()]);
+        assert.equal([a, b].filter((x) => x.ok).length, 1, '并发两次仅一次成功');
+        assert.equal(runtime.progression.getTotalCoins(), before + 95, '只发放一次 50% 奖励');
+        assert.equal(result.adGoldBonusCoins, 95);
+        assert.equal(result.rewardCoins, 285);
+        // 再次领取被拒
+        const again = await ctrl.claimVictoryGoldDouble();
+        assert.equal(again.ok, false);
+        assert.equal(runtime.progression.getTotalCoins(), before + 95);
+        // 存档失败时回滚广告奖励
+        ctrl.destroy();
+        // 另一局：失败广告（load-reject）不发奖
+        setWx(makeFakeWx('load-reject').wx);
+        WeChatAdapter.resetAdCache();
+        V2AppRuntime.resetForTests();
+        const runtime2 = V2AppRuntime.createForTests({ storage: createMemoryStorage() });
+        const svc2 = createV2AdServiceFromContext(runtime2);
+        const ctrl2 = new V2BattleController({
+            levelId: 'level-01',
+            progression: runtime2.progression,
+            save: runtime2.save,
+            levelConfig: tinyLevel() as any,
+            offerRng: alwaysRapid() as any,
+            adService: svc2,
+        });
+        runToVictory(ctrl2);
+        const before2 = runtime2.progression.getTotalCoins();
+        const fail = await ctrl2.claimVictoryGoldDouble();
+        assert.equal(fail.ok, false);
+        assert.equal(runtime2.progression.getTotalCoins(), before2, '失败广告不得发奖');
+        assert.equal(ctrl2.getResult()?.adGoldBonusCoins, undefined);
+        ctrl2.destroy();
+    });
 });

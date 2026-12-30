@@ -6,13 +6,13 @@
 - Cocos Creator 3.8.8（Windows 11，Node v24.16.0）
 - Cocos 预览服务 `http://127.0.0.1:7456/`（Chromium/Edge，视口 1100×760，deviceScaleFactor 1）
 - 微信小游戏构建产物：`build/wechatgame/`（configPath=`temp/build-wechat-landscape.json`）
-- 微信开发者工具：本机已安装 `D:\微信web开发者工具`，但 CLI 服务端口未开启（`cli.bat` 返回 `IDE service port disabled`），**开发者工具导入/预览：未验证**
+- 微信开发者工具：本机已安装 `D:\微信web开发者工具`；CLI 需以 `--enable-service-port` 启动工具后可用（已实测 CLI 连通），但工具当前**未登录**，`cli.bat open` 返回 `不存在此 AppID (code 10)`，**开发者工具导入/预览：未验证**
 
 ## 1. 微信构建产物检查（T1）
 
 | 项 | 步骤 | 预期 | 实际 | 结果 |
 |---|---|---|---|---|
-| 构建命令 | `CocosCreator.exe --project <项目> --build "configPath=temp/build-wechat-landscape.json"` | 退出码 36（构建完成），日志 0 warn / 0 error | 退出码 36；日志 `warn=0 error=0` | 通过 |
+| 构建命令 | `CocosCreator.exe --project <项目> --build "configPath=temp/build-wechat-landscape.json"` | 退出码 36（`BuildExitCode.BUILD_SUCCESS`），日志 0 warn / 0 error | 退出码 36；Cocos 3.8.8 源码枚举 `BuildExitCode = {PARAM_ERROR:32, BUILD_FAILED:34, BUILD_SUCCESS:36, BUILD_BUSY:37, UNKNOWN_ERROR:50}`，36 为构建成功；日志 `warn=0 error=0` | 通过 |
 | 横屏 | 检查 `build/wechatgame/game.json` | `deviceOrientation: landscape` | `"deviceOrientation": "landscape"` | 通过 |
 | 场景列表 | 检查 `build/wechatgame/assets/main/config.json` 与 `src/settings.json` | 5 场景（Main/V2Battle/V2LevelSelect/V2Main/V2Playtest） | `config.json` 含 5 场景；`launchScene=db://assets/scenes/Main.scene` | 通过 |
 | 启动场景 | `settings.json` | 从 Main 进入 | `db://assets/scenes/Main.scene` | 通过 |
@@ -23,7 +23,7 @@
 | AppID | `build/wechatgame/project.config.json` | `wx6ac3f5090a6b99c5`，`compileType: "game"` | 一致 | 通过 |
 | 广告位配置 | 扫描构建产物 `*.js/*.json` | 不含测试广告位 ID | `adunit-` 命中 0；`adunit-test`/`adunit-override` 命中 0 | 通过 |
 | 生产广告默认值 | 检查构建产物 `assets/main/index.js` 中 `createProductionAdAdapter` | 默认走生产适配器，不是 Mock 成功 | 存在 `createProductionAdAdapter` / `createUnavailableAdAdapter`；`createStubAdAdapter` 仅导出未被默认引用 | 通过 |
-| 微信开发者工具导入 | `D:\微信web开发者工具\cli.bat open --project build/wechatgame` | 开发者工具正常打开 | CLI 报服务端口未开启（需人工在工具设置中开启安全设置服务端口） | 未验证 |
+| 微信开发者工具导入 | `微信开发者工具.exe --enable-service-port` 启动后执行 `cli.bat open --project build/wechatgame` | 开发者工具正常打开 | CLI 服务端口已开启（`IDE server has started, listening on http://127.0.0.1:28457`），但工具未登录，`open` 返回 `不存在此 AppID (code 10)`（需登录有该 AppID 权限的微信账号）；导入/预览仍未完成 | 未验证 |
 
 ## 2. Cocos 真实预览冒烟（T1/T2/T4/T5）
 

@@ -9,7 +9,7 @@
 | 命令 | 预期 | 实际 | 结果 |
 |---|---|---|---|
 | `npm run typecheck` | 无类型错误 | 退出码 0，无输出错误 | 通过 |
-| `npm test` | 原有 677 项 + 新增测试全部通过 | `tests 694 / suites 123 / pass 694 / fail 0`（G4 基线 677 + G5 新增 17：`V2G5SaveAndLifecycle` 9 项、`V2G5AdProduction` 8 项） | 通过 |
+| `npm test` | 原有 677 项 + 新增测试全部通过 | `tests 696 / suites 123 / pass 696 / fail 0`（G4 基线 677 + G5 新增 19：`V2G5SaveAndLifecycle` 9 项、`V2G5AdProduction` 10 项，含 ChatGPT 评审要求补充的 3 条广告契约断言中的 2 项新增用例） | 通过 |
 | `npm run sim:v2-balance` | 900 组（6 关×50 种子×3 策略）完成 | `Total runs: 900 in 15.4s`；六关胜率 96.0 / 85.3 / 84.0 / 72.7 / 73.3 / 66.7%，与 G4 基线一致 | 通过 |
 
 > 未删除测试、未降低断言、未跳过测试。
