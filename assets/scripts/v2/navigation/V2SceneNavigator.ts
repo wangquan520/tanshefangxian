@@ -164,6 +164,53 @@ export class V2SceneNavigator {
         return result;
     }
 
+    /**
+     * G2：进入正式战斗场景（V2Battle.scene）。
+     * 校验关卡存在且已解锁 → 记录 V2RuntimeConfig(mode:'production', levelId, seed) →
+     * director.loadScene('V2Battle')。G1 的 startLevel 保持原占位语义不变。
+     */
+    startBattle(levelId: string, onResult?: (result: V2NavigationResult) => void): V2NavigationResult {
+        const theme = getV2LevelThemeById(levelId);
+        if (!theme) {
+            const result: V2NavigationResult = {
+                ok: false,
+                scene: V2_SCENES.battle,
+                reason: 'invalid-level',
+                message: '关卡不存在',
+            };
+            onResult?.(result);
+            return result;
+        }
+        if (!this.runtime.progression.isLevelUnlocked(theme.id)) {
+            const result: V2NavigationResult = {
+                ok: false,
+                scene: V2_SCENES.battle,
+                reason: 'locked',
+                message: `第 ${theme.order} 关尚未解锁，请先通关上一关`,
+            };
+            onResult?.(result);
+            return result;
+        }
+        const config = buildProductionRuntimeConfig(theme.id, this.seed);
+        if (!config) {
+            const result: V2NavigationResult = {
+                ok: false,
+                scene: V2_SCENES.battle,
+                reason: 'invalid-level',
+                message: '关卡不存在',
+            };
+            onResult?.(result);
+            return result;
+        }
+        this.runtime.setRuntimeConfig(config);
+        this.loadScene(V2_SCENES.battle, onResult);
+        return {
+            ok: !this.isLoading() || this.loadingScene === V2_SCENES.battle,
+            scene: V2_SCENES.battle,
+            message: `正在进入第 ${theme.order} 关`,
+        };
+    }
+
     private loadScene(sceneName: string, onResult?: (result: V2NavigationResult) => void): void {
         if (this.loadingScene !== null) {
             const busy: V2NavigationResult = {

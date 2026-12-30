@@ -323,8 +323,16 @@ export class V2LevelSelectView {
             this.setMessage('请先选择一个已解锁的关卡');
             return;
         }
-        const result = this.navigator.startLevel(levelId);
-        this.setMessage(result.message);
+        if (this.navigator.isLoading()) {
+            return;
+        }
+        this.setMessage(`正在进入第 ${this.runtime.progression.getLevelSummaries().find((l) => l.id === levelId)?.order ?? 1} 关…`);
+        this.navigator.startBattle(levelId, (result) => {
+            if (!result.ok) {
+                this.setMessage(result.message);
+                this.refresh();
+            }
+        });
         this.refresh();
     }
 
