@@ -1,0 +1,542 @@
+{
+  "generatedAt": "2026-12-30T06:38:28.925Z",
+  "totalRuns": 900,
+  "seedBase": 20261230,
+  "levelIds": [
+    "level-01",
+    "level-02",
+    "level-03",
+    "level-04",
+    "level-05",
+    "level-06"
+  ],
+  "strategies": [
+    "rapid",
+    "heavy",
+    "mixed"
+  ],
+  "aggregates": [
+    {
+      "levelId": "level-01",
+      "build": "rapid",
+      "runs": 50,
+      "winRate": 0.94,
+      "avgStars": 2.82,
+      "avgLivesRemaining": 4.7,
+      "avgLeaks": 0.06,
+      "avgDurationSec": 153.93399999999994,
+      "avgRewardCoins": 178.6,
+      "avgBattleGold": 326.4,
+      "avgRecruits": 5.6,
+      "avgMerges": 2.6,
+      "avgRefreshes": 4.6,
+      "avgEnergyLeft": 128.8,
+      "avgEnergySpent": 201.2,
+      "bossKillRate": 0.94,
+      "avgDamageShare": {
+        "rapid": 0.7690661874319318,
+        "heavy": 0.23093381256806825
+      },
+      "avgLeaksByEnemyType": {
+        "boss": 0.06
+      }
+    },
+    {
+      "levelId": "level-01",
+      "build": "heavy",
+      "runs": 50,
+      "winRate": 1,
+      "avgStars": 3,
+      "avgLivesRemaining": 5,
+      "avgLeaks": 0,
+      "avgDurationSec": 109.36400000000002,
+      "avgRewardCoins": 190,
+      "avgBattleGold": 330,
+      "avgRecruits": 5.18,
+      "avgMerges": 2.18,
+      "avgRefreshes": 4.18,
+      "avgEnergyLeft": 110.4,
+      "avgEnergySpent": 219.6,
+      "bossKillRate": 1,
+      "avgDamageShare": {
+        "heavy": 0.9463982448124553,
+        "rapid": 0.05360175518754472
+      },
+      "avgLeaksByEnemyType": {}
+    },
+    {
+      "levelId": "level-01",
+      "build": "mixed",
+      "runs": 50,
+      "winRate": 0.94,
+      "avgStars": 2.82,
+      "avgLivesRemaining": 4.7,
+      "avgLeaks": 0.06,
+      "avgDurationSec": 138.23499999999999,
+      "avgRewardCoins": 178.6,
+      "avgBattleGold": 326.4,
+      "avgRecruits": 5.94,
+      "avgMerges": 2.94,
+      "avgRefreshes": 4.94,
+      "avgEnergyLeft": 108.4,
+      "avgEnergySpent": 221.6,
+      "bossKillRate": 0.94,
+      "avgDamageShare": {
+        "rapid": 0.6910040351293615,
+        "heavy": 0.3089959648706385
+      },
+      "avgLeaksByEnemyType": {
+        "boss": 0.06
+      }
+    },
+    {
+      "levelId": "level-02",
+      "build": "rapid",
+      "runs": 50,
+      "winRate": 0.72,
+      "avgStars": 2.16,
+      "avgLivesRemaining": 3.56,
+      "avgLeaks": 0.54,
+      "avgDurationSec": 176.13700000000006,
+      "avgRewardCoins": 176.4,
+      "avgBattleGold": 363.12,
+      "avgRecruits": 5.6,
+      "avgMerges": 2.6,
+      "avgRefreshes": 4.6,
+      "avgEnergyLeft": 125.2,
+      "avgEnergySpent": 201.2,
+      "bossKillRate": 0.72,
+      "avgDamageShare": {
+        "rapid": 0.7720333953396682,
+        "heavy": 0.2279666046603318
+      },
+      "avgLeaksByEnemyType": {
+        "normal": 0.24,
+        "tank": 0.06,
+        "boss": 0.24
+      }
+    },
+    {
+      "levelId": "level-02",
+      "build": "heavy",
+      "runs": 50,
+      "winRate": 1,
+      "avgStars": 3,
+      "avgLivesRemaining": 5,
+      "avgLeaks": 0,
+      "avgDurationSec": 130.16000000000003,
+      "avgRewardCoins": 245,
+      "avgBattleGold": 387,
+      "avgRecruits": 5.18,
+      "avgMerges": 2.18,
+      "avgRefreshes": 4.18,
+      "avgEnergyLeft": 110.4,
+      "avgEnergySpent": 219.6,
+      "bossKillRate": 1,
+      "avgDamageShare": {
+        "heavy": 0.9503480559375045,
+        "rapid": 0.04965194406249552
+      },
+      "avgLeaksByEnemyType": {}
+    },
+    {
+      "levelId": "level-02",
+      "build": "mixed",
+      "runs": 50,
+      "winRate": 0.84,
+      "avgStars": 2.52,
+      "avgLivesRemaining": 4.2,
+      "avgLeaks": 0.22,
+      "avgDurationSec": 162.97100000000006,
+      "avgRewardCoins": 205.8,
+      "avgBattleGold": 377.04,
+      "avgRecruits": 5.94,
+      "avgMerges": 2.94,
+      "avgRefreshes": 4.94,
+      "avgEnergyLeft": 108.4,
+      "avgEnergySpent": 221.6,
+      "bossKillRate": 0.84,
+      "avgDamageShare": {
+        "rapid": 0.6661768113588336,
+        "heavy": 0.33382318864116645
+      },
+      "avgLeaksByEnemyType": {
+        "tank": 0.06,
+        "boss": 0.16
+      }
+    },
+    {
+      "levelId": "level-03",
+      "build": "rapid",
+      "runs": 50,
+      "winRate": 0.68,
+      "avgStars": 2,
+      "avgLivesRemaining": 3.28,
+      "avgLeaks": 1.72,
+      "avgDurationSec": 250.49900000000002,
+      "avgRewardCoins": 202,
+      "avgBattleGold": 354.6,
+      "avgRecruits": 5.6,
+      "avgMerges": 2.6,
+      "avgRefreshes": 4.6,
+      "avgEnergyLeft": 127,
+      "avgEnergySpent": 201.2,
+      "bossKillRate": 0.68,
+      "avgDamageShare": {
+        "rapid": 0.777245199621136,
+        "heavy": 0.22275480037886397
+      },
+      "avgLeaksByEnemyType": {
+        "tank": 1.68,
+        "boss": 0.04
+      }
+    },
+    {
+      "levelId": "level-03",
+      "build": "heavy",
+      "runs": 50,
+      "winRate": 1,
+      "avgStars": 3,
+      "avgLivesRemaining": 5,
+      "avgLeaks": 0,
+      "avgDurationSec": 149.112,
+      "avgRewardCoins": 300,
+      "avgBattleGold": 387,
+      "avgRecruits": 5.18,
+      "avgMerges": 2.18,
+      "avgRefreshes": 4.18,
+      "avgEnergyLeft": 110.4,
+      "avgEnergySpent": 219.6,
+      "bossKillRate": 1,
+      "avgDamageShare": {
+        "heavy": 0.9632469491225047,
+        "rapid": 0.036753050877495204
+      },
+      "avgLeaksByEnemyType": {}
+    },
+    {
+      "levelId": "level-03",
+      "build": "mixed",
+      "runs": 50,
+      "winRate": 0.84,
+      "avgStars": 2.52,
+      "avgLivesRemaining": 4.2,
+      "avgLeaks": 0.8,
+      "avgDurationSec": 226.87399999999994,
+      "avgRewardCoins": 252,
+      "avgBattleGold": 369.72,
+      "avgRecruits": 5.94,
+      "avgMerges": 2.94,
+      "avgRefreshes": 4.94,
+      "avgEnergyLeft": 106.6,
+      "avgEnergySpent": 221.6,
+      "bossKillRate": 0.84,
+      "avgDamageShare": {
+        "rapid": 0.6610345105989791,
+        "heavy": 0.3389654894010209
+      },
+      "avgLeaksByEnemyType": {
+        "tank": 0.8
+      }
+    },
+    {
+      "levelId": "level-04",
+      "build": "rapid",
+      "runs": 50,
+      "winRate": 0.6,
+      "avgStars": 1.8,
+      "avgLivesRemaining": 3,
+      "avgLeaks": 1.46,
+      "avgDurationSec": 184.247,
+      "avgRewardCoins": 213,
+      "avgBattleGold": 414.3,
+      "avgRecruits": 5.6,
+      "avgMerges": 2.6,
+      "avgRefreshes": 4.6,
+      "avgEnergyLeft": 125.8,
+      "avgEnergySpent": 201.2,
+      "bossKillRate": 0.6,
+      "avgDamageShare": {
+        "rapid": 0.7820758655464007,
+        "heavy": 0.21792413445359926
+      },
+      "avgLeaksByEnemyType": {
+        "normal": 0.74,
+        "tank": 0.34,
+        "fast": 0.08,
+        "boss": 0.3
+      }
+    },
+    {
+      "levelId": "level-04",
+      "build": "heavy",
+      "runs": 50,
+      "winRate": 0.86,
+      "avgStars": 2.58,
+      "avgLivesRemaining": 3.62,
+      "avgLeaks": 0.82,
+      "avgDurationSec": 159.63899999999998,
+      "avgRewardCoins": 305.3,
+      "avgBattleGold": 439.56,
+      "avgRecruits": 5.18,
+      "avgMerges": 2.18,
+      "avgRefreshes": 4.18,
+      "avgEnergyLeft": 110.4,
+      "avgEnergySpent": 219.6,
+      "bossKillRate": 0.86,
+      "avgDamageShare": {
+        "heavy": 0.9527095792293678,
+        "rapid": 0.04729042077063217
+      },
+      "avgLeaksByEnemyType": {
+        "fast": 0.68,
+        "boss": 0.14
+      }
+    },
+    {
+      "levelId": "level-04",
+      "build": "mixed",
+      "runs": 50,
+      "winRate": 0.72,
+      "avgStars": 2.16,
+      "avgLivesRemaining": 3.5,
+      "avgLeaks": 0.92,
+      "avgDurationSec": 172.67999999999995,
+      "avgRewardCoins": 255.6,
+      "avgBattleGold": 426.48,
+      "avgRecruits": 5.94,
+      "avgMerges": 2.94,
+      "avgRefreshes": 4.94,
+      "avgEnergyLeft": 106.6,
+      "avgEnergySpent": 221.6,
+      "bossKillRate": 0.72,
+      "avgDamageShare": {
+        "rapid": 0.6594349775634641,
+        "heavy": 0.3405650224365358
+      },
+      "avgLeaksByEnemyType": {
+        "boss": 0.22,
+        "tank": 0.22,
+        "normal": 0.38,
+        "fast": 0.1
+      }
+    },
+    {
+      "levelId": "level-05",
+      "build": "rapid",
+      "runs": 50,
+      "winRate": 0.62,
+      "avgStars": 0.78,
+      "avgLivesRemaining": 0.94,
+      "avgLeaks": 4,
+      "avgDurationSec": 226.90700000000015,
+      "avgRewardCoins": 226.1,
+      "avgBattleGold": 402.6,
+      "avgRecruits": 5.6,
+      "avgMerges": 2.6,
+      "avgRefreshes": 4.6,
+      "avgEnergyLeft": 106,
+      "avgEnergySpent": 201.2,
+      "bossKillRate": 0.62,
+      "avgDamageShare": {
+        "rapid": 0.8072760655737705,
+        "heavy": 0.1927239344262295
+      },
+      "avgLeaksByEnemyType": {
+        "normal": 2.36,
+        "tank": 1.58,
+        "boss": 0.06
+      }
+    },
+    {
+      "levelId": "level-05",
+      "build": "heavy",
+      "runs": 50,
+      "winRate": 0.76,
+      "avgStars": 2.28,
+      "avgLivesRemaining": 3.18,
+      "avgLeaks": 0.92,
+      "avgDurationSec": 171.81899999999993,
+      "avgRewardCoins": 326.8,
+      "avgBattleGold": 472.56,
+      "avgRecruits": 5.18,
+      "avgMerges": 2.18,
+      "avgRefreshes": 4.18,
+      "avgEnergyLeft": 110.4,
+      "avgEnergySpent": 219.6,
+      "bossKillRate": 0.76,
+      "avgDamageShare": {
+        "heavy": 0.9590194234495015,
+        "rapid": 0.04098057655049844
+      },
+      "avgLeaksByEnemyType": {
+        "fast": 0.68,
+        "boss": 0.24
+      }
+    },
+    {
+      "levelId": "level-05",
+      "build": "mixed",
+      "runs": 50,
+      "winRate": 0.82,
+      "avgStars": 1.32,
+      "avgLivesRemaining": 1.66,
+      "avgLeaks": 3.26,
+      "avgDurationSec": 220.34500000000014,
+      "avgRewardCoins": 307.6,
+      "avgBattleGold": 438.42,
+      "avgRecruits": 5.94,
+      "avgMerges": 2.94,
+      "avgRefreshes": 4.94,
+      "avgEnergyLeft": 95.2,
+      "avgEnergySpent": 221.6,
+      "bossKillRate": 0.82,
+      "avgDamageShare": {
+        "rapid": 0.6580145364518211,
+        "heavy": 0.3419854635481789
+      },
+      "avgLeaksByEnemyType": {
+        "normal": 2.08,
+        "tank": 1.06,
+        "fast": 0.1,
+        "boss": 0.02
+      }
+    },
+    {
+      "levelId": "level-06",
+      "build": "rapid",
+      "runs": 50,
+      "winRate": 0.56,
+      "avgStars": 0.64,
+      "avgLivesRemaining": 0.68,
+      "avgLeaks": 4.32,
+      "avgDurationSec": 226.31799999999993,
+      "avgRewardCoins": 240.8,
+      "avgBattleGold": 419.28,
+      "avgRecruits": 5.6,
+      "avgMerges": 2.6,
+      "avgRefreshes": 4.6,
+      "avgEnergyLeft": 95.2,
+      "avgEnergySpent": 201.2,
+      "bossKillRate": 0.56,
+      "avgDamageShare": {
+        "rapid": 0.8215324153271457,
+        "heavy": 0.1784675846728543
+      },
+      "avgLeaksByEnemyType": {
+        "normal": 2.68,
+        "tank": 1.64
+      }
+    },
+    {
+      "levelId": "level-06",
+      "build": "heavy",
+      "runs": 50,
+      "winRate": 0.68,
+      "avgStars": 2.04,
+      "avgLivesRemaining": 2.86,
+      "avgLeaks": 1,
+      "avgDurationSec": 175.66200000000003,
+      "avgRewardCoins": 353.6,
+      "avgBattleGold": 524.76,
+      "avgRecruits": 5.18,
+      "avgMerges": 2.18,
+      "avgRefreshes": 4.18,
+      "avgEnergyLeft": 110.4,
+      "avgEnergySpent": 219.6,
+      "bossKillRate": 0.68,
+      "avgDamageShare": {
+        "heavy": 0.9624052033002217,
+        "rapid": 0.037594796699778256
+      },
+      "avgLeaksByEnemyType": {
+        "fast": 0.68,
+        "boss": 0.32
+      }
+    },
+    {
+      "levelId": "level-06",
+      "build": "mixed",
+      "runs": 50,
+      "winRate": 0.76,
+      "avgStars": 1.26,
+      "avgLivesRemaining": 1.6,
+      "avgLeaks": 3.32,
+      "avgDurationSec": 227.15899999999993,
+      "avgRewardCoins": 346.6,
+      "avgBattleGold": 477.12,
+      "avgRecruits": 5.94,
+      "avgMerges": 2.94,
+      "avgRefreshes": 4.94,
+      "avgEnergyLeft": 91.6,
+      "avgEnergySpent": 221.6,
+      "bossKillRate": 0.76,
+      "avgDamageShare": {
+        "rapid": 0.6502610736698595,
+        "heavy": 0.3497389263301405
+      },
+      "avgLeaksByEnemyType": {
+        "normal": 2.28,
+        "tank": 0.92,
+        "fast": 0.1,
+        "boss": 0.02
+      }
+    }
+  ],
+  "summary": [
+    {
+      "levelId": "level-01",
+      "overallWinRate": 0.96,
+      "byStrategy": {
+        "rapid": 0.94,
+        "heavy": 1,
+        "mixed": 0.94
+      }
+    },
+    {
+      "levelId": "level-02",
+      "overallWinRate": 0.8533333333333334,
+      "byStrategy": {
+        "rapid": 0.72,
+        "heavy": 1,
+        "mixed": 0.84
+      }
+    },
+    {
+      "levelId": "level-03",
+      "overallWinRate": 0.84,
+      "byStrategy": {
+        "rapid": 0.68,
+        "heavy": 1,
+        "mixed": 0.84
+      }
+    },
+    {
+      "levelId": "level-04",
+      "overallWinRate": 0.7266666666666667,
+      "byStrategy": {
+        "rapid": 0.6,
+        "heavy": 0.86,
+        "mixed": 0.72
+      }
+    },
+    {
+      "levelId": "level-05",
+      "overallWinRate": 0.7333333333333333,
+      "byStrategy": {
+        "rapid": 0.62,
+        "heavy": 0.76,
+        "mixed": 0.82
+      }
+    },
+    {
+      "levelId": "level-06",
+      "overallWinRate": 0.6666666666666666,
+      "byStrategy": {
+        "rapid": 0.56,
+        "heavy": 0.68,
+        "mixed": 0.76
+      }
+    }
+  ]
+}
