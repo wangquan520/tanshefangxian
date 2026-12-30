@@ -120,14 +120,14 @@ describe('v2 G1 V2Progression', () => {
         assert.equal(progression.claimFirstClearReward('level-01'), false);
         assert.equal(progression.getTotalCoins(), 100);
 
-        // 奖励表与关卡配置一致（6 关临时测试数据）
+        // 奖励表与关卡配置一致（G4 正式奖励表，V2_LEVEL_REWARDS.firstClearCoins）
         assert.deepEqual(V2_FIRST_CLEAR_REWARD_COINS, {
             'level-01': 100,
-            'level-02': 150,
-            'level-03': 200,
-            'level-04': 250,
-            'level-05': 300,
-            'level-06': 350,
+            'level-02': 130,
+            'level-03': 160,
+            'level-04': 190,
+            'level-05': 230,
+            'level-06': 280,
         });
         assert.equal(getV2LevelThemeById('level-02')?.order, 2);
         assert.equal(getV2LevelThemeByOrder(6)?.id, 'level-06');

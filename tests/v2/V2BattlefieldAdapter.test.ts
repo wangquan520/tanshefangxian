@@ -11,7 +11,7 @@ import {
     getBattleSlotPosition,
 } from '../../assets/scripts/v2/battle/V2BattlefieldAdapter';
 import { createFireProfile } from '../../assets/scripts/battle/TowerFireProfile';
-import { getV2BattleLevelConfig } from '../../assets/scripts/v2/battle/V2BattleConfig';
+import { V2_TOWER_BALANCE_OVERRIDES, getV2BattleLevelConfig } from '../../assets/scripts/v2/battle/V2BattleConfig';
 
 function makeAdapter(levelId = 'level-01', opts: { maxLives?: number; towerDamageBonus?: number; bus?: EventBus<GameEvents> } = {}) {
     const config = getV2BattleLevelConfig(levelId)!;
@@ -69,12 +69,19 @@ describe('v2 G2 V2BattlefieldAdapter', () => {
         const baseRapid = createFireProfile('rapid', 1);
         const overrides = buildTowerDamageOverrides(0.1);
         assert.ok(overrides.rapid?.[1]?.damage !== undefined);
-        assert.equal(Math.abs((overrides.rapid?.[1]?.damage as number) - baseRapid.damage * 1.1) < 1e-6, true);
+        // G4：基础伤害来自正式平衡覆盖表 V2_TOWER_BALANCE_OVERRIDES，再乘成长倍率
+        const rapidL1Balance = V2_TOWER_BALANCE_OVERRIDES.rapid[1];
+        assert.ok(Math.abs((overrides.rapid?.[1]?.damage as number) - rapidL1Balance.damage * 1.1) < 1e-6);
+        assert.equal(overrides.rapid?.[1]?.range, rapidL1Balance.range);
+        assert.equal(overrides.rapid?.[1]?.fireIntervalSec, rapidL1Balance.fireIntervalSec);
         assert.ok(overrides.heavy?.[3]?.damage !== undefined);
-        const heavy3 = createFireProfile('heavy', 3);
-        assert.equal(Math.abs((overrides.heavy?.[3]?.damage as number) - heavy3.damage * 1.1) < 1e-6, true);
-        // 0 加成返回空覆盖
-        assert.deepEqual(buildTowerDamageOverrides(0), {});
+        const heavy3Balance = V2_TOWER_BALANCE_OVERRIDES.heavy[3];
+        assert.ok(Math.abs((overrides.heavy?.[3]?.damage as number) - heavy3Balance.damage * 1.1) < 1e-6);
+        // 0 加成：仍返回平衡覆盖表（damage 不乘成长倍率），不再是空对象
+        const zero = buildTowerDamageOverrides(0);
+        assert.equal(zero.rapid?.[1]?.damage, rapidL1Balance.damage);
+        assert.equal(zero.heavy?.[3]?.damage, heavy3Balance.damage);
+        void baseRapid;
 
         const { adapter: noBonus } = makeAdapter('level-01', { towerDamageBonus: 0 });
         assert.equal(noBonus.getLives(), 5);
@@ -111,7 +118,8 @@ describe('v2 G2 V2BattlefieldAdapter', () => {
         assert.equal(lastKilledType, 'normal');
         assert.equal(adapter.getBattleGold() >= GameConfig.enemies.normal.gold, true);
         assert.equal(adapter.getDurationSec() > 0, true);
-        assert.equal(config.enemyHpScale, 1);
+        // G4：level-01 的正式敌人生命缩放（V2BattleConfig.LEVEL_SCALES）
+        assert.equal(config.enemyHpScale > 1, true);
         adapter.destroy();
     });
 

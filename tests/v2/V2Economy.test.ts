@@ -9,12 +9,12 @@ describe('v2 G1 经济一致性：首通奖励 → 永久成长闭环', () => {
         V2AppRuntime.resetForTests();
     });
 
-    it('六关首通奖励合计 1350；可购买初始能量前 4 级或按节奏分散购买', () => {
+    it('六关首通奖励合计 1090（G4 正式表 100/130/160/190/230/280）；可购买初始能量前 4 级', () => {
         const runtime = V2AppRuntime.createForTests({ storage: createMemoryStorage() });
         const { progression, upgradeSystem } = runtime;
 
         let expectedCoins = 0;
-        const rewards = [100, 150, 200, 250, 300, 350];
+        const rewards = [100, 130, 160, 190, 230, 280];
         for (let i = 0; i < 6; i++) {
             const levelId = `level-0${i + 1}`;
             assert.equal(progression.isLevelUnlocked(levelId), true, `${levelId} 应已解锁`);
@@ -26,9 +26,9 @@ describe('v2 G1 经济一致性：首通奖励 → 永久成长闭环', () => {
             assert.equal(progression.claimFirstClearReward(levelId), false, '重复领取必须失败');
             assert.equal(progression.getTotalCoins(), expectedCoins);
         }
-        assert.equal(expectedCoins, 1350);
+        assert.equal(expectedCoins, 1090);
 
-        // 用 1350 金币购买初始能量 5 级（总价 1550 不够，买 4 级花 750）
+        // 用 1090 金币购买初始能量前 3 级（50+100+200=350），第 4 级 400 仍够，买 4 级花 750，剩 340
         let spent = 0;
         for (let i = 0; i < 4; i++) {
             const before = progression.getTotalCoins();
@@ -39,12 +39,12 @@ describe('v2 G1 经济一致性：首通奖励 → 永久成长闭环', () => {
         }
         assert.equal(spent, 750);
         assert.equal(upgradeSystem.getUpgradeLevel('startingEnergy'), 4);
-        assert.equal(progression.getTotalCoins(), 600);
-        // 第 5 级 800 金币，600 不足
+        assert.equal(progression.getTotalCoins(), 340);
+        // 第 5 级 800 金币，340 不足
         const failed = upgradeSystem.purchaseUpgrade('startingEnergy');
         assert.equal(failed.ok, false);
         assert.equal(failed.reason, 'insufficient-coins');
-        assert.equal(progression.getTotalCoins(), 600);
+        assert.equal(progression.getTotalCoins(), 340);
         assert.equal(upgradeSystem.getUpgradeLevel('startingEnergy'), 4);
     });
 

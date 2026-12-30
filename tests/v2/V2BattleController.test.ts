@@ -131,16 +131,16 @@ describe('v2 G2 V2BattleController 完整 8 波闭环', () => {
         assert.equal(runtime.progression.getLevelStars('level-01'), 3);
         assert.equal(runtime.progression.isFirstClearClaimed('level-01'), true);
         assert.equal(runtime.progression.isLevelUnlocked('level-02'), true);
-        // 首通奖励 100
+        // G4 level-01 全部奖励：重复通关 40 + 首通 100 + 首次三星 30 + Boss 首杀 20 = 190
         assert.equal(result!.firstClearRewardGranted, true);
-        assert.equal(result!.rewardCoins, 100);
-        assert.equal(runtime.progression.getTotalCoins(), 100);
+        assert.equal(result!.rewardCoins, 190);
+        assert.equal(runtime.progression.getTotalCoins(), 190);
 
         // 结算只执行一次：结束后再 update 不改变结果/金币
         controller.update(1);
         controller.update(1);
         assert.equal(controller.getResult(), result);
-        assert.equal(runtime.progression.getTotalCoins(), 100);
+        assert.equal(runtime.progression.getTotalCoins(), 190);
         assert.equal(controller.chooseOffer(0), false);
         assert.equal(controller.startNextWave(), false);
         controller.destroy();
