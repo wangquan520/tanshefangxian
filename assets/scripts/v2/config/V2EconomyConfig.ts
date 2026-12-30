@@ -1,0 +1,76 @@
+/**
+ * v2 正式版经济配置（G0 产品契约）。
+ *
+ * 数值沿用 F 阶段验证过的基本框架（120 / 30 / 10），但明确标记为“正式版初始值”，
+ * 需要在 G4 通过多种子模拟与完整关卡验证后才能确认。
+ * 不写入 GameConfig / TowerConfig / 正式关卡配置，不影响 F 实验参数。
+ */
+
+export interface V2EconomyConfig {
+    /** 开局能量 */
+    initialEnergy: number;
+    /** 每波清空后获得的能量 */
+    waveIncome: number;
+    /** 合成费用 */
+    mergeCost: number;
+    /** 每轮招募选项数量（三选一） */
+    recruitOptionCount: number;
+    /** 招募费用（按炮塔类型） */
+    recruitCosts: Readonly<Record<'rapid' | 'heavy', number>>;
+    /** 开放类型 */
+    allowedTowerTypes: readonly ('rapid' | 'heavy')[];
+    /** 初始库存数量（由关卡配置决定，默认 0） */
+    initialInventory: number;
+    /** 最高等级 */
+    maxTowerLevel: 3;
+}
+
+export const V2_ECONOMY_CONFIG: V2EconomyConfig = Object.freeze({
+    initialEnergy: 120,
+    waveIncome: 30,
+    mergeCost: 10,
+    recruitOptionCount: 3,
+    recruitCosts: Object.freeze({ rapid: 30, heavy: 40 }),
+    allowedTowerTypes: ['rapid', 'heavy'] as const,
+    initialInventory: 0,
+    maxTowerLevel: 3 as const,
+});
+
+/** 永久成长：每项最多 5 级；金币价格由成长配置统一管理 */
+export const V2_PERMANENT_UPGRADE_MAX_LEVEL = 5;
+
+export const V2_PERMANENT_UPGRADE_EFFECTS = Object.freeze({
+    /** 初始能量每级 +10 */
+    startingEnergyPerLevel: 10,
+    /** 炮塔攻击每级 +5%（0.05） */
+    towerDamageBonusPerLevel: 0.05,
+    /** 基地生命每级 +1 */
+    baseHealthPerLevel: 1,
+});
+
+export interface V2PermanentUpgradeCosts {
+    startingEnergy: readonly number[];
+    towerDamage: readonly number[];
+    baseHealth: readonly number[];
+}
+
+/** 金币价格占位（G4 平衡时再调整）；数组下标 = 下一级的等级（0→1 用 [0]） */
+export const V2_PERMANENT_UPGRADE_COSTS: V2PermanentUpgradeCosts = Object.freeze({
+    startingEnergy: [50, 100, 200, 400, 800] as const,
+    towerDamage: [60, 120, 240, 480, 960] as const,
+    baseHealth: [70, 140, 280, 560, 1120] as const,
+});
+
+/** 激励广告：每局最多复活一次，复活恢复有限基地生命 */
+export const V2_REVIVE_RULE = Object.freeze({
+    maxRevivesPerRun: 1,
+    reviveLives: 2,
+});
+
+/** 关卡奖励配置（G4 完善，这里给出结构） */
+export interface V2LevelReward {
+    firstClearCoins: number;
+    repeatClearCoins: number;
+    threeStarBonusCoins: number;
+    firstBossKillCoins: number;
+}
