@@ -1,0 +1,27 @@
+{
+  "name": "tance-fangxian",
+  "version": "0.1.0",
+  "private": true,
+  "description": "弹射防线 —— Cocos Creator 3.x + TypeScript 微信小游戏",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:test": "tsc -p tsconfig.test.json",
+    "build:v2-browser": "node scripts/build-v2-browser.mjs",
+    "serve:v2-browser": "node scripts/serve-v2-browser.mjs",
+    "test": "tsc -p tsconfig.test.json && node --test \".test-build/tests/**/*.test.js\"",
+    "sim:layout": "npm run build:test && node .test-build/tests/runBattleSimulationExperiment.js",
+    "sim:angle": "npm run build:test && node .test-build/tests/runAngleStrategyExperiment.js",
+    "sim:threat": "npm run build:test && node .test-build/tests/runThreatStrategyExperiment.js",
+    "sim:attribution": "npm run build:test && node .test-build/tests/runProjectileAttributionExperiment.js",
+    "sim:window": "npm run build:test && node .test-build/tests/runInterceptionWindowExperiment.js",
+    "verify": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.6.0"
+  },
+  "creator": {
+    "version": "3.8.8"
+  },
+  "uuid": "f66bdaed-3d9a-4378-8726-955b7af3f133"
+}

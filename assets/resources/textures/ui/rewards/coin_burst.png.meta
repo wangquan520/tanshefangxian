@@ -1,0 +1,134 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "ff035cd8-2b7e-4abd-8525-40d55d3e556f",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "ff035cd8-2b7e-4abd-8525-40d55d3e556f@6c48a",
+      "displayName": "coin_burst",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "ff035cd8-2b7e-4abd-8525-40d55d3e556f",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9941": {
+      "importer": "sprite-frame",
+      "uuid": "ff035cd8-2b7e-4abd-8525-40d55d3e556f@f9941",
+      "displayName": "coin_burst",
+      "id": "f9941",
+      "name": "spriteFrame",
+      "userData": {
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": 2.5,
+        "offsetY": 4.5,
+        "trimX": 43,
+        "trimY": 48,
+        "width": 431,
+        "height": 407,
+        "rawWidth": 512,
+        "rawHeight": 512,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -215.5,
+            -203.5,
+            0,
+            215.5,
+            -203.5,
+            0,
+            -215.5,
+            203.5,
+            0,
+            215.5,
+            203.5,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            43,
+            464,
+            474,
+            464,
+            43,
+            57,
+            474,
+            57
+          ],
+          "nuv": [
+            0.083984375,
+            0.111328125,
+            0.92578125,
+            0.111328125,
+            0.083984375,
+            0.90625,
+            0.92578125,
+            0.90625
+          ],
+          "minPos": [
+            -215.5,
+            -203.5,
+            0
+          ],
+          "maxPos": [
+            215.5,
+            203.5,
+            0
+          ]
+        },
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "ff035cd8-2b7e-4abd-8525-40d55d3e556f@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "ff035cd8-2b7e-4abd-8525-40d55d3e556f@6c48a"
+  }
+}

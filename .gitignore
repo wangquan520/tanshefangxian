@@ -1,0 +1,15 @@
+node_modules/
+.test-build/
+library/
+temp/
+local/
+build/
+profiles/
+tools/__pycache__/
+*.pyc
+
+# 文档与素材：内容过大（含数百 MB 的实验原始数据与素材包），不纳入仓库
+docs/
+sucai/
+browser-dist/
+

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>弹射防线 v2 隔离浏览器原型</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: #0b1020;
+      color: #eef4ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 1180px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(72, 119, 255, .22), transparent 34%),
+        radial-gradient(circle at 85% 10%, rgba(255, 176, 64, .13), transparent 30%),
+        #0b1020;
+    }
+    .app {
+      width: 1240px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 980px 242px;
+      gap: 16px;
+    }
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 16px;
+      border: 1px solid rgba(148, 177, 255, .22);
+      border-radius: 14px;
+      background: rgba(17, 25, 48, .86);
+      box-shadow: 0 12px 30px rgba(0,0,0,.22);
+    }
+    .title { font-weight: 800; letter-spacing: .5px; }
+    .subtitle { margin-top: 3px; color: #9fb0d0; font-size: 12px; }
+    .hud { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill {
+      min-width: 76px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.09);
+      font-size: 13px;
+      text-align: center;
+    }
+    .pill b { color: #fff; }
+    .pill.energy b { color: #ffd166; }
+    .pill.life b { color: #ff7b93; }
+    .stage {
+      position: relative;
+      width: 980px;
+      height: 654px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 177, 255, .25);
+      background: #101827;
+      box-shadow: inset 0 0 70px rgba(0,0,0,.38), 0 18px 44px rgba(0,0,0,.3);
+    }
+    canvas { display: block; width: 980px; height: 654px; }
+    .slot {
+      position: absolute;
+      width: 88px;
+      height: 88px;
+      transform: translate(-50%, -50%);
+      border-radius: 18px;
+      border: 2px dashed rgba(170, 196, 255, .5);
+      background: rgba(14, 23, 43, .78);
+      color: #dbe7ff;
+      padding: 7px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      backdrop-filter: blur(5px);
+      transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+    .slot:hover { transform: translate(-50%, -50%) scale(1.04); }
+    .slot.occupied {
+      border-style: solid;
+      border-color: #6ea8ff;
+      background: linear-gradient(180deg, rgba(58, 101, 205, .72), rgba(24, 39, 82, .88));
+    }
+    .slot.selected {
+      border-color: #ffd166;
+      box-shadow: 0 0 0 4px rgba(255, 209, 102, .18), 0 0 26px rgba(255, 209, 102, .55);
+    }
+    .slot.mergeable {
+      border-color: #57f0a8;
+      box-shadow: 0 0 0 4px rgba(87, 240, 168, .14), 0 0 24px rgba(87, 240, 168, .42);
+    }
+    .slot.pending {
+      border-color: #ff9f43;
+      animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse {
+      from { box-shadow: 0 0 0 2px rgba(255,159,67,.12); }
+      to { box-shadow: 0 0 0 7px rgba(255,159,67,.22), 0 0 28px rgba(255,159,67,.5); }
+    }
+    .slot-art { width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+    .slot-type { font-size: 14px; font-weight: 800; }
+    .slot-level { font-size: 12px; color: #ffd166; font-weight: 800; }
+    .slot-state { font-size: 10px; line-height: 1.25; color: #c9d7f5; }
+    .slot.empty .slot-type { color: #8fa4cc; font-weight: 700; }
+    .message {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 16px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(8, 13, 28, .82);
+      border: 1px solid rgba(148, 177, 255, .2);
+      color: #eaf1ff;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .result {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 8, 18, .72);
+      backdrop-filter: blur(4px);
+      z-index: 5;
+    }
+    .result.show { display: flex; }
+    .result-card {
+      width: 430px;
+      padding: 26px;
+      border-radius: 20px;
+      background: #141f3d;
+      border: 1px solid rgba(148, 177, 255, .3);
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0,0,0,.45);
+    }
+    .result-title { font-size: 30px; font-weight: 900; margin-bottom: 10px; }
+    .result-title.win { color: #57f0a8; }
+    .result-title.lose { color: #ff7b93; }
+    .result-data { color: #c8d6f4; line-height: 1.9; margin: 12px 0 20px; }
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel {
+      padding: 14px;
+      border-radius: 15px;
+      background: rgba(17, 25, 48, .9);
+      border: 1px solid rgba(148, 177, 255, .18);
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 14px; color: #dce8ff; }
+    .hint { color: #9fb0d0; font-size: 12px; line-height: 1.55; }
+    .offers { display: grid; gap: 9px; }
+    .offer, button.action {
+      width: 100%;
+      border: 1px solid rgba(126, 165, 255, .34);
+      background: linear-gradient(180deg, #263d78, #1b2b57);
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+    }
+    .offer:hover:not(:disabled), button.action:hover:not(:disabled) { filter: brightness(1.12); }
+    .offer:disabled, button:disabled { opacity: .45; cursor: not-allowed; }
+    .offer b { display: block; font-size: 14px; }
+    .offer span { display: block; margin-top: 3px; color: #b9c8ea; font-size: 12px; }
+    button.primary {
+      background: linear-gradient(180deg, #31a873, #17764d);
+      border-color: rgba(87, 240, 168, .45);
+      font-weight: 800;
+    }
+    button.warn {
+      background: linear-gradient(180deg, #b96a2c, #7e3e16);
+      border-color: rgba(255, 159, 67, .45);
+    }
+    button.ghost {
+      background: rgba(255,255,255,.07);
+      border-color: rgba(255,255,255,.14);
+    }
+    .merge-box {
+      display: none;
+      gap: 8px;
+    }
+    .merge-box.show { display: grid; }
+    .merge-text {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #ffe1a3;
+      margin-bottom: 9px;
+    }
+    .two-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .log {
+      max-height: 150px;
+      overflow: auto;
+      font-size: 11px;
+      color: #9fb0d0;
+      line-height: 1.55;
+      padding-right: 4px;
+    }
+    .log div { margin-bottom: 4px; }
+    .legend { display: grid; gap: 6px; font-size: 12px; color: #b9c8ea; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    @media (max-width: 1100px) {
+      body { min-width: 0; align-items: flex-start; }
+      .app { width: 100%; grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .hud { justify-content: flex-start; }
+      .stage { width: 100%; height: auto; aspect-ratio: 980 / 654; }
+      canvas { width: 100%; height: 100%; }
+      .side { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); align-items: start; }
+    }
+    @media (max-width: 640px) {
+      .slot { width: 58px; height: 58px; border-radius: 12px; padding: 3px; }
+      .slot-art { width: 24px; height: 24px; }
+      .slot-type { font-size: 10px; }
+      .slot-level, .slot-state { font-size: 9px; }
+      .message { font-size: 11px; min-height: 36px; padding: 7px 9px; }
+      .pill { min-width: 62px; padding: 5px 7px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <div class="title">《弹射防线》v2 隔离可玩原型 · 浏览器实验入口</div>
+        <div class="subtitle">真实 BattleSimulation / TowerRoster / TowerMergeSystem；仅用于人工验收，不是正式数值或正式入口。</div>
+      </div>
+      <div class="hud">
+        <div class="pill">波次 <b id="hud-wave">0/5</b></div>
+        <div class="pill life">生命 <b id="hud-life">20</b></div>
+        <div class="pill energy">能量 <b id="hud-energy">120</b></div>
+        <div class="pill">击杀 <b id="hud-kills">0</b></div>
+        <div class="pill">漏怪 <b id="hud-leaks">0</b></div>
+        <div class="pill">炮塔 <b id="hud-towers">0/3</b></div>
+      </div>
+    </header>
+
+    <section class="stage" id="stage">
+      <canvas id="battle" width="980" height="654"></canvas>
+      <div id="slots"></div>
+      <div class="message" id="message">正在初始化…</div>
+      <div class="result" id="result">
+        <div class="result-card">
+          <div class="result-title" id="result-title">结算</div>
+          <div class="result-data" id="result-data"></div>
+          <button class="action primary" id="restart">重新开始固定种子局</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>招募三选一</h2>
+        <div class="offers" id="offers"></div>
+        <div style="height:9px"></div>
+        <button class="action ghost" id="refresh-offers">生成下一组选项</button>
+        <div class="hint" style="margin-top:8px">Rapid 20 能量；Heavy 30 能量。Scatter 未开放。</div>
+      </section>
+
+      <section class="panel">
+        <h2>波次控制</h2>
+        <button class="action primary" id="start-wave">开始第一波</button>
+        <div class="hint" style="margin-top:8px">部署至少一座炮塔后开始。波次清空后发放 30 点原型收入。</div>
+      </section>
+
+      <section class="panel">
+        <h2>合成确认</h2>
+        <div class="merge-box" id="merge-box">
+          <div class="merge-text" id="merge-text"></div>
+          <div class="two-buttons">
+            <button class="action primary" id="confirm-merge">确认合成</button>
+            <button class="action ghost" id="cancel-merge">取消</button>
+          </div>
+        </div>
+        <div class="hint" id="merge-hint">依次点击两个同类型、同等级炮塔。合成费用 10 能量，成功后释放一个部署位。</div>
+      </section>
+
+      <section class="panel">
+        <h2>操作日志</h2>
+        <div class="log" id="log"></div>
+      </section>
+
+      <section class="panel">
+        <h2>图例</h2>
+        <div class="legend">
+          <div><span class="dot" style="background:#6ea8ff"></span>已部署炮塔</div>
+          <div><span class="dot" style="background:#ffd166"></span>当前选中</div>
+          <div><span class="dot" style="background:#57f0a8"></span>可合成目标</div>
+          <div><span class="dot" style="background:#ff9f43"></span>等待部署</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="./v2-playtest.mjs"></script>
+</body>
+</html>

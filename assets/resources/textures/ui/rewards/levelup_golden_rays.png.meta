@@ -1,0 +1,134 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "f6b35dfb-194a-48d5-bb7b-b0ebcf27c65e",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "f6b35dfb-194a-48d5-bb7b-b0ebcf27c65e@6c48a",
+      "displayName": "levelup_golden_rays",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "f6b35dfb-194a-48d5-bb7b-b0ebcf27c65e",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9941": {
+      "importer": "sprite-frame",
+      "uuid": "f6b35dfb-194a-48d5-bb7b-b0ebcf27c65e@f9941",
+      "displayName": "levelup_golden_rays",
+      "id": "f9941",
+      "name": "spriteFrame",
+      "userData": {
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": 0.5,
+        "offsetY": -1,
+        "trimX": 2,
+        "trimY": 13,
+        "width": 509,
+        "height": 488,
+        "rawWidth": 512,
+        "rawHeight": 512,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -254.5,
+            -244,
+            0,
+            254.5,
+            -244,
+            0,
+            -254.5,
+            244,
+            0,
+            254.5,
+            244,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            2,
+            499,
+            511,
+            499,
+            2,
+            11,
+            511,
+            11
+          ],
+          "nuv": [
+            0.00390625,
+            0.021484375,
+            0.998046875,
+            0.021484375,
+            0.00390625,
+            0.974609375,
+            0.998046875,
+            0.974609375
+          ],
+          "minPos": [
+            -254.5,
+            -244,
+            0
+          ],
+          "maxPos": [
+            254.5,
+            244,
+            0
+          ]
+        },
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "f6b35dfb-194a-48d5-bb7b-b0ebcf27c65e@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "f6b35dfb-194a-48d5-bb7b-b0ebcf27c65e@6c48a"
+  }
+}

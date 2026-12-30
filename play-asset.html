@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>弹射防线 · 素材版试玩</title>
+<style>
+    html, body {
+        margin: 0;
+        height: 100%;
+        background: #0b0f17;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    #game {
+        display: block;
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px #2a3a55, 0 18px 60px rgba(0, 0, 0, 0.65);
+        touch-action: none;
+        cursor: default;
+    }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+'use strict';
+
+// ============================================================
+// 配置（与 Cocos 工程 assets/scripts 中的默认参数一致）
+// ============================================================
+const MAP_W = 960;   // 地图逻辑宽度
+const MAP_H = 640;   // 地图逻辑高度
+
+const CFG = {
+    // 素材背景：sucai/image.png（1536×1024，与 960×640 正好是 1.6 倍同比例）
+    asset: {
+        background: 'sucai/image.png',
+    },
+    tower: {
+        x: -350, y: 0,            // 炮塔位置（世界坐标，原点在地图中心，y 向上）
+        angleDeg: 0,              // 炮塔朝向（度，0 = 朝右，逆时针为正）
+        barrelLength: 40,         // 炮管长度（子弹生成位置）
+        fireInterval: 0.8,        // 自动发射间隔（秒）
+        bulletSpeed: 600,         // 子弹速度（像素/秒）
+    },
+    mirror: {
+        x: 80, y: 0,              // 反射镜中心（世界坐标）
+        angleDeg: 135,            // 初始角度（度，0 = 水平）
+        halfLength: 70,           // 镜面半长
+        halfThickness: 4,         // 镜面半厚
+        rotateStepDeg: 15,        // 每次点击顺时针旋转角度
+        clickPadding: 20,         // 点击判定沿厚度方向额外扩展
+    },
+    bullet: {
+        radius: 5,                // 子弹半径
+    },
+};
+
+// ============================================================
+// 游戏状态
+// ============================================================
+const state = {
+    mirrorAngleDeg: CFG.mirror.angleDeg,
+    bullets: [],          // { x, y, vx, vy }
+    fireTimer: 0,         // 发射计时器
+    fired: 0,             // 累计发射数
+    bounced: 0,           // 累计反弹数
+    mirrorPulse: 0,       // 镜面点击反馈（0~1，衰减）
+};
+
+// ============================================================
+// 纯数学模块（与 Cocos 工程 ReflectMath.ts 逻辑完全相同）
+// ============================================================
+
+/**
+ * 反射定律：v' = v - 2 * (v · n) * n
+ * 把速度分解为法向分量和切向分量，反射时法向反向、切向不变。
+ * n 必须是单位向量；该变换保持速度大小不变。
+ */
+function reflectVelocity(vx, vy, nx, ny) {
+    const dot = vx * nx + vy * ny;
+    return {
+        x: vx - 2 * dot * nx,
+        y: vy - 2 * dot * ny,
+    };
+}
+
+/** 当前反射镜的几何描述（世界坐标） */
+function getMirrorShape() {
+    return {
+        cx: CFG.mirror.x,
+        cy: CFG.mirror.y,
+        angleRad: state.mirrorAngleDeg * Math.PI / 180,
+        halfLength: CFG.mirror.halfLength,
+        halfThickness: CFG.mirror.halfThickness,
+    };
+}
+
+/**
+ * 圆与旋转矩形（反射镜）碰撞检测。
+ * 把圆心变换到镜面局部坐标系，转化为「圆 vs 轴对齐矩形」：
+ * 用 clamp 求出矩形上离圆心最近的点，比较距离与半径。
+ */
+function circleVsMirror(px, py, radius, mirror) {
+    const cos = Math.cos(mirror.angleRad);
+    const sin = Math.sin(mirror.angleRad);
+
+    // 世界坐标 -> 镜面局部坐标
+    const dx = px - mirror.cx;
+    const dy = py - mirror.cy;
+    const localX = dx * cos + dy * sin;       // 平行于镜面长边
+    const localY = -dx * sin + dy * cos;      // 垂直于镜面（厚度方向）
+
+    const hl = mirror.halfLength;
+    const ht = mirror.halfThickness;
+
+    // 圆心 clamp 到矩形范围，得到矩形上离圆心最近的点
+    let closestX = Math.max(-hl, Math.min(hl, localX));
+    let closestY = Math.max(-ht, Math.min(ht, localY));
+
+    const diffX = localX - closestX;
+    const diffY = localY - closestY;
+    const distSq = diffX * diffX + diffY * diffY;
+
+    if (distSq > radius * radius) {
+        return { hit: false, normalX: 0, normalY: 0, contactX: 0, contactY: 0 };
+    }
+
+    let localNormalX;
+    let localNormalY;
+
+    if (distSq > 0) {
+        // 圆心在矩形外：法线 = 从最近点指向圆心的单位向量
+        const dist = Math.sqrt(distSq);
+        localNormalX = diffX / dist;
+        localNormalY = diffY / dist;
+    } else {
+        // 圆心在矩形内部：选最近的边，取该边外法线
+        const toRight = hl - localX;
+        const toLeft = localX + hl;
+        const toTop = ht - localY;
+        const toBottom = localY + ht;
+        const minDist = Math.min(toRight, toLeft, toTop, toBottom);
+        if (minDist === toTop) {
+            localNormalX = 0; localNormalY = 1; closestY = ht;
+        } else if (minDist === toBottom) {
+            localNormalX = 0; localNormalY = -1; closestY = -ht;
+        } else if (minDist === toRight) {
+            localNormalX = 1; localNormalY = 0; closestX = hl;
+        } else {
+            localNormalX = -1; localNormalY = 0; closestX = -hl;
+        }
+    }
+
+    // 局部坐标 -> 世界坐标
+    const normalX = localNormalX * cos - localNormalY * sin;
+    const normalY = localNormalX * sin + localNormalY * cos;
+    const contactX = mirror.cx + closestX * cos - closestY * sin;
+    const contactY = mirror.cy + closestX * sin + closestY * cos;
+
+    return { hit: true, normalX, normalY, contactX, contactY };
+}
+
+/** 把圆沿碰撞法线推出镜面，返回推开后的圆心位置 */
+function pushOutAlongNormal(hit, radius, margin = 0.5) {
+    const dist = radius + margin;
+    return {
+        x: hit.contactX + hit.normalX * dist,
+        y: hit.contactY + hit.normalY * dist,
+    };
+}
+
+// ============================================================
+// 游戏逻辑更新
+// ============================================================
+
+function spawnBullet() {
+    const a = CFG.tower.angleDeg * Math.PI / 180;
+    const dirX = Math.cos(a);
+    const dirY = Math.sin(a);
+    const muzzleX = CFG.tower.x + dirX * CFG.tower.barrelLength;
+    const muzzleY = CFG.tower.y + dirY * CFG.tower.barrelLength;
+
+    state.bullets.push({
+        x: muzzleX,
+        y: muzzleY,
+        vx: dirX * CFG.tower.bulletSpeed,
+        vy: dirY * CFG.tower.bulletSpeed,
+    });
+    state.fired++;
+}
+
+function update(dt) {
+    // 1. 炮塔定时发射
+    state.fireTimer += dt;
+    while (state.fireTimer >= CFG.tower.fireInterval) {
+        state.fireTimer -= CFG.tower.fireInterval;
+        spawnBullet();
+    }
+
+    // 2. 子弹移动与反射
+    const shape = getMirrorShape();
+    const radius = CFG.bullet.radius;
+    const halfW = MAP_W / 2;
+    const halfH = MAP_H / 2;
+    const maxStep = Math.max(1, radius * 0.5);
+    const margin = 0.5;
+
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+        const b = state.bullets[i];
+        const speed = Math.hypot(b.vx, b.vy);
+        if (speed <= 0) continue;
+
+        // 子步移动：每步不超过半个子弹半径，防止高速穿透薄镜面
+        const totalDist = speed * dt;
+        const steps = Math.max(1, Math.ceil(totalDist / maxStep));
+        const stepDist = totalDist / steps;
+
+        for (let s = 0; s < steps; s++) {
+            const curSpeed = Math.hypot(b.vx, b.vy);
+            if (curSpeed <= 0) break;
+
+            b.x += (b.vx / curSpeed) * stepDist;
+            b.y += (b.vy / curSpeed) * stepDist;
+
+            const hit = circleVsMirror(b.x, b.y, radius, shape);
+            if (hit.hit) {
+                // 只有朝向镜面运动（v·n < 0）才反射，远离时不反射，防止来回抖动卡死
+                const vn = b.vx * hit.normalX + b.vy * hit.normalY;
+                if (vn < 0) {
+                    const r = reflectVelocity(b.vx, b.vy, hit.normalX, hit.normalY);
+                    b.vx = r.x;
+                    b.vy = r.y;
+                    state.bounced++;
+                }
+                // 无论是否反射，都把子弹推出镜面外侧
+                const p = pushOutAlongNormal(hit, radius, margin);
+                b.x = p.x;
+                b.y = p.y;
+            }
+        }
+
+        // 3. 超出地图范围则销毁
+        if (b.x < -halfW || b.x > halfW || b.y < -halfH || b.y > halfH) {
+            state.bullets.splice(i, 1);
+        }
+    }
+
+    // 4. 镜面点击反馈衰减
+    if (state.mirrorPulse > 0) {
+        state.mirrorPulse = Math.max(0, state.mirrorPulse - dt * 4);
+    }
+}
+
+// ============================================================
+// 渲染
+// ============================================================
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let pixelScale = 1; // 逻辑坐标 -> 设备像素 的缩放
+
+// 预渲染素材背景（960×640 离屏画布，避免每帧缩放整张大图）
+let bgCanvas = null;
+const bgImg = new Image();
+bgImg.onload = function () {
+    bgCanvas = document.createElement('canvas');
+    bgCanvas.width = MAP_W;
+    bgCanvas.height = MAP_H;
+    const bctx = bgCanvas.getContext('2d');
+    bctx.imageSmoothingEnabled = true;
+    bctx.imageSmoothingQuality = 'high';
+    bctx.drawImage(bgImg, 0, 0, MAP_W, MAP_H);
+
+    // 轻微暗角：只压暗四角，让炮塔/镜面/子弹从素材里跳出来
+    const g = bctx.createRadialGradient(
+        MAP_W / 2, MAP_H / 2, MAP_H * 0.30,
+        MAP_W / 2, MAP_H / 2, MAP_W * 0.72
+    );
+    g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0.38)');
+    bctx.fillStyle = g;
+    bctx.fillRect(0, 0, MAP_W, MAP_H);
+};
+bgImg.onerror = function () {
+    bgCanvas = null; // 加载失败时回退到程序绘制背景
+};
+bgImg.src = CFG.asset.background;
+
+/** 世界坐标（原点中心，y 向上）-> 逻辑画布坐标（原点左上，y 向下） */
+function w2l(x, y) {
+    return [MAP_W / 2 + x, MAP_H / 2 - y];
+}
+
+/** 手写圆角矩形路径（兼容旧浏览器） */
+function roundRectPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+}
+
+function fitCanvas() {
+    const scale = Math.min((window.innerWidth - 32) / MAP_W, (window.innerHeight - 32) / MAP_H);
+    const cssW = Math.max(240, Math.round(MAP_W * scale));
+    const cssH = Math.max(160, Math.round(MAP_H * scale));
+    canvas.style.width = cssW + 'px';
+    canvas.style.height = cssH + 'px';
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    pixelScale = (cssW / MAP_W) * dpr;
+}
+
+function drawBackground() {
+    if (bgCanvas) {
+        // 素材背景（整图铺满 960×640，比例 1.6 倍精确匹配）
+        ctx.drawImage(bgCanvas, 0, 0);
+    } else {
+        // 回退：底色 + 网格
+        ctx.fillStyle = '#161e2e';
+        ctx.fillRect(0, 0, MAP_W, MAP_H);
+        ctx.strokeStyle = '#26344c';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 80; x < MAP_W; x += 80) {
+            ctx.moveTo(x + 0.5, 0);
+            ctx.lineTo(x + 0.5, MAP_H);
+        }
+        for (let y = 80; y < MAP_H; y += 80) {
+            ctx.moveTo(0, y + 0.5);
+            ctx.lineTo(MAP_W, y + 0.5);
+        }
+        ctx.stroke();
+    }
+
+    // 地图边界（半透明虚线，子弹飞到这里即被销毁）
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([14, 10]);
+    ctx.strokeRect(3, 3, MAP_W - 6, MAP_H - 6);
+    ctx.setLineDash([]);
+}
+
+function drawTower() {
+    const [tx, ty] = w2l(CFG.tower.x, CFG.tower.y);
+    ctx.save();
+    ctx.translate(tx, ty);
+    // 屏幕 y 向下，世界角度逆时针为正 => 绘制时旋转取反
+    ctx.rotate(-CFG.tower.angleDeg * Math.PI / 180);
+
+    // 投影
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+
+    // 炮管
+    ctx.fillStyle = '#d8dee9';
+    ctx.strokeStyle = '#1f2a3a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.rect(0, -9, CFG.tower.barrelLength, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    // 底座
+    ctx.fillStyle = '#4e617d';
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 中心轴
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = '#ff8c3c';
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#7a3a10';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawMirror() {
+    const [mx, my] = w2l(CFG.mirror.x, CFG.mirror.y);
+    const hl = CFG.mirror.halfLength;
+    const ht = CFG.mirror.halfThickness;
+    const pulse = state.mirrorPulse;
+
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(-state.mirrorAngleDeg * Math.PI / 180);
+
+    // 镜面主体（带光晕，点击瞬间更亮）
+    ctx.shadowColor = 'rgba(120, 215, 255, 0.95)';
+    ctx.shadowBlur = 14 + pulse * 20;
+    ctx.fillStyle = pulse > 0.05 ? '#d6f4ff' : '#78d7ff';
+    ctx.beginPath();
+    ctx.rect(-hl, -ht, hl * 2, ht * 2);
+    ctx.fill();
+
+    // 深色描边：保证在浅色/草地素材背景上也能看清镜面
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#0e2840';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 高光线
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-hl + 4, 0);
+    ctx.lineTo(hl - 4, 0);
+    ctx.stroke();
+
+    // 两端端点标记
+    ctx.fillStyle = '#3f8fd0';
+    ctx.strokeStyle = '#0e2840';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-hl, 0, ht + 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(hl, 0, ht + 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 中心转轴
+    ctx.fillStyle = '#ff7850';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#7a2a10';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawBullets() {
+    const r = CFG.bullet.radius;
+    for (const b of state.bullets) {
+        const [bx, by] = w2l(b.x, b.y);
+        ctx.shadowColor = 'rgba(255, 214, 64, 0.95)';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#ffd640';
+        ctx.beginPath();
+        ctx.arc(bx, by, r, 0, Math.PI * 2);
+        ctx.fill();
+        // 白色高光描边，浅色背景上依旧醒目
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+}
+
+function drawHud() {
+    // 顶部信息条
+    ctx.fillStyle = 'rgba(10, 18, 30, 0.62)';
+    roundRectPath(14, 12, MAP_W - 28, 44, 12);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(235, 243, 255, 0.95)';
+    ctx.font = 'bold 18px "Microsoft YaHei", system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText('发射 ' + state.fired, 34, 35);
+    ctx.fillText('反弹 ' + state.bounced, 150, 35);
+
+    ctx.textAlign = 'right';
+    ctx.fillText('镜面角度 ' + state.mirrorAngleDeg + '°', MAP_W - 34, 35);
+
+    // 底部操作提示条
+    const tip = '点击 / 触摸反射镜：顺时针旋转 ' + CFG.mirror.rotateStepDeg + '°';
+    ctx.font = '16px "Microsoft YaHei", system-ui, sans-serif';
+    const tw = ctx.measureText(tip).width;
+    ctx.fillStyle = 'rgba(10, 18, 30, 0.55)';
+    roundRectPath(MAP_W / 2 - tw / 2 - 18, MAP_H - 56, tw + 36, 36, 10);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(210, 230, 255, 0.95)';
+    ctx.textAlign = 'center';
+    ctx.fillText(tip, MAP_W / 2, MAP_H - 38);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+}
+
+function render() {
+    ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+    drawBackground();
+    drawTower();
+    drawMirror();
+    drawBullets();
+    drawHud();
+}
+
+// ============================================================
+// 输入：鼠标 / 触摸点击反射镜
+// ============================================================
+
+/** 客户端坐标 -> 世界坐标 */
+function clientToWorld(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const lx = (clientX - rect.left) / rect.width * MAP_W;
+    const ly = (clientY - rect.top) / rect.height * MAP_H;
+    return { x: lx - MAP_W / 2, y: MAP_H / 2 - ly };
+}
+
+/** 点击点是否落在镜面（含点击扩展区）内 */
+function isPointInMirror(wx, wy) {
+    const m = getMirrorShape();
+    const cos = Math.cos(m.angleRad);
+    const sin = Math.sin(m.angleRad);
+    const dx = wx - m.cx;
+    const dy = wy - m.cy;
+    const localX = dx * cos + dy * sin;
+    const localY = -dx * sin + dy * cos;
+    return Math.abs(localX) <= m.halfLength
+        && Math.abs(localY) <= m.halfThickness + CFG.mirror.clickPadding;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+    const p = clientToWorld(e.clientX, e.clientY);
+    if (isPointInMirror(p.x, p.y)) {
+        // 顺时针旋转：数学角度减小
+        state.mirrorAngleDeg = (state.mirrorAngleDeg - CFG.mirror.rotateStepDeg + 360) % 360;
+        state.mirrorPulse = 1;
+        e.preventDefault();
+    }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+    const p = clientToWorld(e.clientX, e.clientY);
+    canvas.style.cursor = isPointInMirror(p.x, p.y) ? 'pointer' : 'default';
+});
+
+// ============================================================
+// 主循环
+// ============================================================
+
+let lastTime = performance.now();
+
+function loop(now) {
+    // dt 上限 0.05 秒，避免切后台回来时子弹一次飞出很远
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', fitCanvas);
+fitCanvas();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

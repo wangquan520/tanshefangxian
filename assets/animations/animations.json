@@ -1,0 +1,182 @@
+{
+  "enemy_normal_death": {
+    "frames": [
+      "enemy_normal_death/enemy_normal_death_01.png",
+      "enemy_normal_death/enemy_normal_death_02.png",
+      "enemy_normal_death/enemy_normal_death_03.png",
+      "enemy_normal_death/enemy_normal_death_04.png"
+    ],
+    "count": 4,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 10,
+    "mode": "once",
+    "loop": false
+  },
+  "enemy_normal_hit": {
+    "frames": [
+      "enemy_normal_hit/enemy_normal_hit_01.png",
+      "enemy_normal_hit/enemy_normal_hit_02.png"
+    ],
+    "count": 2,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 12,
+    "mode": "once",
+    "loop": false
+  },
+  "enemy_normal_idle": {
+    "frames": [
+      "enemy_normal_idle/enemy_normal_idle_01.png",
+      "enemy_normal_idle/enemy_normal_idle_02.png",
+      "enemy_normal_idle/enemy_normal_idle_03.png",
+      "enemy_normal_idle/enemy_normal_idle_04.png"
+    ],
+    "count": 4,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 8,
+    "mode": "loop",
+    "loop": true
+  },
+  "enemy_normal_walk": {
+    "frames": [
+      "enemy_normal_walk/enemy_normal_walk_01.png",
+      "enemy_normal_walk/enemy_normal_walk_02.png",
+      "enemy_normal_walk/enemy_normal_walk_03.png",
+      "enemy_normal_walk/enemy_normal_walk_04.png"
+    ],
+    "count": 4,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 10,
+    "mode": "loop",
+    "loop": true
+  },
+  "explosion": {
+    "frames": [
+      "explosion/explosion_01.png",
+      "explosion/explosion_02.png",
+      "explosion/explosion_03.png",
+      "explosion/explosion_04.png",
+      "explosion/explosion_05.png",
+      "explosion/explosion_06.png"
+    ],
+    "count": 6,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 12,
+    "mode": "once",
+    "loop": false
+  },
+  "hit_spark": {
+    "frames": [
+      "hit_spark/hit_spark_01.png",
+      "hit_spark/hit_spark_02.png",
+      "hit_spark/hit_spark_03.png",
+      "hit_spark/hit_spark_04.png",
+      "hit_spark/hit_spark_05.png",
+      "hit_spark/hit_spark_06.png"
+    ],
+    "count": 6,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 15,
+    "mode": "once",
+    "loop": false
+  },
+  "mirror_bounce": {
+    "frames": [
+      "mirror_bounce/mirror_bounce_01.png",
+      "mirror_bounce/mirror_bounce_02.png",
+      "mirror_bounce/mirror_bounce_03.png",
+      "mirror_bounce/mirror_bounce_04.png"
+    ],
+    "count": 4,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 12,
+    "mode": "once",
+    "loop": false
+  },
+  "mirror_invalid": {
+    "frames": [
+      "mirror_invalid/mirror_invalid_01_red_outline.png",
+      "mirror_invalid/mirror_invalid_02_cross.png",
+      "mirror_invalid/mirror_invalid_03_shake.png",
+      "mirror_invalid/mirror_invalid_04_fade.png"
+    ],
+    "count": 4,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 8,
+    "mode": "once",
+    "loop": false
+  },
+  "mirror_placement": {
+    "frames": [
+      "mirror_placement/mirror_placement_01_selected.png",
+      "mirror_placement/mirror_placement_02_rotate.png",
+      "mirror_placement/mirror_placement_03_valid.png",
+      "mirror_placement/mirror_placement_04_confirmed.png"
+    ],
+    "count": 4,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 8,
+    "mode": "once",
+    "loop": false
+  },
+  "shockwave_ring": {
+    "frames": [
+      "shockwave_ring/shockwave_01.png",
+      "shockwave_ring/shockwave_02.png",
+      "shockwave_ring/shockwave_03.png",
+      "shockwave_ring/shockwave_04.png",
+      "shockwave_ring/shockwave_05.png",
+      "shockwave_ring/shockwave_06.png"
+    ],
+    "count": 6,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 12,
+    "mode": "once",
+    "loop": false
+  },
+  "tower_fire": {
+    "frames": [
+      "tower_fire/tower_fire_01.png",
+      "tower_fire/tower_fire_02.png",
+      "tower_fire/tower_fire_03.png",
+      "tower_fire/tower_fire_04.png"
+    ],
+    "count": 4,
+    "size": [
+      256,
+      256
+    ],
+    "fps": 12,
+    "mode": "once",
+    "loop": false
+  }
+}
