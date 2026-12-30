@@ -930,7 +930,46 @@ export const resources: ResourcesBundle = {
     },
 };
 
-export const director: any = {};
+/**
+ * director mock：仅提供 loadScene（G1 场景导航测试需要）。
+ *  - loadScene 记录到 loadedScenes；可通过 mockSetSceneLoadHandler 替换失败/异步行为；
+ *  - 默认回调成功（err = null），不影响原有 GameManager/测试。
+ */
+const sceneLoadState: {
+    loadedScenes: string[];
+    handler: ((sceneName: string, cb?: (err?: Error | null) => void) => void) | null;
+} = {
+    loadedScenes: [],
+    handler: null,
+};
+
+export const director: any = {
+    loadScene(sceneName: string, cb?: (err?: Error | null) => void): void {
+        sceneLoadState.loadedScenes.push(sceneName);
+        if (sceneLoadState.handler) {
+            sceneLoadState.handler(sceneName, cb);
+            return;
+        }
+        if (typeof cb === 'function') {
+            cb(null);
+        }
+    },
+};
+
+/** 测试辅助：读取/清空 loadScene 调用记录，替换/恢复加载行为 */
+export function getSceneLoadCalls(): string[] {
+    return sceneLoadState.loadedScenes.slice();
+}
+
+export function clearSceneLoadCalls(): void {
+    sceneLoadState.loadedScenes.length = 0;
+}
+
+export function mockSetSceneLoadHandler(
+    handler: ((sceneName: string, cb?: (err?: Error | null) => void) => void) | null,
+): void {
+    sceneLoadState.handler = handler;
+}
 export const sys: any = {
     localStorage: null,
     platform: 'node-mock',

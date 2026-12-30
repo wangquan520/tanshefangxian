@@ -9,7 +9,7 @@
  * 数据全部由 GameManager 提供（getSaveData / onStartLevel / onUpgrade）；点击后 GameManager 重新调用 refresh() 刷新显示。
  */
 
-import { _decorator, Color, Component, Graphics, Label, Node, resources, Sprite, SpriteFrame, UITransform } from 'cc';
+import { _decorator, Color, Component, Graphics, Label, Node, director, resources, Sprite, SpriteFrame, UITransform } from 'cc';
 import { LEVEL_COUNT } from '../core/ConfigManager';
 import type { SaveData } from '../progression/SaveManager';
 import type { UpgradeResult } from '../progression/UpgradeManager';
@@ -58,6 +58,8 @@ export class MainUI extends Component {
     private goldLabel3: Label | null = null;
     private startBtn: UIButton | null = null;
     private upgradeRowsHost: Node | null = null;
+    private mainTipLabel: Label | null = null;
+    private v2Loading = false;
 
     init(callbacks: MainUICallbacks): void {
         this.callbacks = callbacks;
@@ -242,8 +244,58 @@ export class MainUI extends Component {
             -212,
         );
 
-        createLabel('MainTip', view, '点击战场中央的反射镜旋转它，让子弹命中更多敌人', 18, '#B7D7F5', 700, 30, 0, -286, false);
+        // v2 正式版入口（独立按钮，不改变旧版任何按钮/流程）
+        createButton(
+            'V2StartButton',
+            view,
+            '全新版本 2.0',
+            {
+                width: 320,
+                height: 52,
+                fill: '#7C3AED',
+                fillPressed: '#9357F5',
+                border: '#C4B5FD',
+                fontSize: 24,
+                artPath: 'textures/ui/panels/button_primary_blue',
+            },
+            () => this.enterV2Main(),
+            0,
+            -270,
+        );
+
+        this.mainTipLabel = createLabel('MainTip', view, '点击战场中央的反射镜旋转它，让子弹命中更多敌人', 16, '#B7D7F5', 700, 22, 0, -308, false);
         return view;
+    }
+
+    /**
+     * 进入 v2 正式版主菜单（V2Main.scene）。
+     * 场景加载逻辑集中在此，不修改 GameManager；失败时保留旧主菜单并更新 MainTip 提示。
+     */
+    private enterV2Main(): void {
+        if (this.v2Loading) {
+            return;
+        }
+        this.v2Loading = true;
+        const fail = (): void => {
+            this.v2Loading = false;
+            if (this.mainTipLabel) {
+                this.mainTipLabel.string = 'v2 场景加载失败，请稍后重试';
+            }
+        };
+        try {
+            const d = director as { loadScene?: (name: string, cb?: (err?: Error | null) => void) => void } | null;
+            if (!d || typeof d.loadScene !== 'function') {
+                fail();
+                return;
+            }
+            d.loadScene('V2Main', (err?: Error | null) => {
+                if (err) {
+                    fail();
+                }
+            });
+        } catch {
+            fail();
+        }
     }
 
     // ------------------------------------------------------------------
