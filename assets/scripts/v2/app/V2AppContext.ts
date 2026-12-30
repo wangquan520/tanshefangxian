@@ -1,10 +1,25 @@
 /**
- * v2 正式运行时上下文（G0 产品契约）。
+ * v2 正式运行时上下文（G0/G1 产品契约）。
  *
- * 把 v2 需要的外部能力（存档、音频、广告）抽象为适配器接口，
- * 正式实现由 G1 接入 v1 的 SaveManager / AudioManager / WeChatAdapter。
- * G0 只定义接口与内存桩（stub），不接入正式入口、不修改旧系统。
+ * - G0 定义的 V2AppContext 接口（Save/Audio/Ad 适配器形状）继续保留，供测试桩与后续阶段引用。
+ * - G1 在此实现应用级单例 V2AppRuntime（导出别名 V2AppContext），统一持有：
+ *     V2SaveAdapter（独立 key tance_save_v2，不触碰 v1 存档）
+ *     V2Progression（关卡进度/星级/首通奖励）
+ *     V2UpgradeSystem（永久成长）
+ *     V2RuntimeAudio/V2AdAdapter（G1 继续使用 Stub/Noop 实现）
+ *     当前 V2RuntimeConfig（不写入永久存档）
+ *
+ * 生命周期：第一次进入 V2 时创建；场景切换复用同一实例；重启后从本地存储恢复；
+ * 单元测试通过 resetForTests() 重置，通过 createForTests() 注入内存存储。
  */
+
+import type { StorageLike } from '../../progression/SaveManager';
+import { createPlatformStorage } from '../../platform/WeChatAdapter';
+import { V2SaveAdapter } from '../adapters/V2SaveAdapter';
+import { V2_DEFAULT_RUNTIME_CONFIG, type V2RuntimeConfig } from '../config/V2GameConfig';
+import type { V2SaveData } from '../config/V2SaveSchema';
+import { V2Progression } from '../progression/V2Progression';
+import { V2UpgradeSystem } from '../progression/V2UpgradeSystem';
 
 export interface V2AudioAdapter {
     playSfx(name: string, volumeScale?: number): boolean;
@@ -23,10 +38,17 @@ export interface V2AdAdapter {
     showRewardedVideo(placement: 'revive' | 'gold_double' | 'skill_refresh'): Promise<V2AdResult>;
 }
 
+/** G0 产品契约：v2 运行时服务形状（测试桩可只提供 save/audio/ads） */
 export interface V2AppContext {
-    save: import('../adapters/V2SaveAdapter').V2SaveAdapter;
+    save: V2SaveAdapter;
     audio: V2AudioAdapter;
     ads: V2AdAdapter;
+    /** G1 新增：进度系统（单例运行时时始终存在） */
+    progression?: V2Progression;
+    /** G1 新增：永久成长系统（单例运行时时始终存在） */
+    upgradeSystem?: V2UpgradeSystem;
+    setRuntimeConfig?(config: V2RuntimeConfig): void;
+    getRuntimeConfig?(): V2RuntimeConfig;
 }
 
 /** 空音频桩：不播放任何声音，供测试与无音频环境使用 */
@@ -44,3 +66,92 @@ export function createStubAdAdapter(alwaysOk = true): V2AdAdapter {
         showRewardedVideo: async () => (alwaysOk ? { ok: true } : { ok: false, reason: 'not_available' }),
     };
 }
+
+export interface V2AppRuntimeOptions {
+    /** 存储后端；默认复用 v1 平台的 createPlatformStorage()（微信 storage / localStorage / 内存回退） */
+    storage?: StorageLike;
+    audio?: V2AudioAdapter;
+    ads?: V2AdAdapter;
+    runtimeConfig?: V2RuntimeConfig;
+}
+
+/**
+ * v2 应用级单例运行时上下文。
+ * 同一个进程内只应存在一个实例；场景切换（V2Main / V2LevelSelect / 旧版 Main）复用同一实例。
+ */
+export class V2AppRuntime implements V2AppContext {
+    private static instance: V2AppRuntime | null = null;
+
+    /** 获取（首次创建）应用级唯一上下文 */
+    static getInstance(): V2AppRuntime {
+        if (!V2AppRuntime.instance) {
+            V2AppRuntime.instance = new V2AppRuntime();
+        }
+        return V2AppRuntime.instance;
+    }
+
+    /** 单元测试用：销毁单例，下次 getInstance 重新创建 */
+    static resetForTests(): void {
+        V2AppRuntime.instance = null;
+    }
+
+    /** 单元测试用：用注入的存储与依赖创建并安装单例 */
+    static createForTests(options?: V2AppRuntimeOptions): V2AppRuntime {
+        const runtime = new V2AppRuntime(options);
+        V2AppRuntime.instance = runtime;
+        return runtime;
+    }
+
+    /** 是否已经创建单例（测试/诊断用） */
+    static hasInstance(): boolean {
+        return V2AppRuntime.instance !== null;
+    }
+
+    readonly save: V2SaveAdapter;
+    readonly progression: V2Progression;
+    readonly upgradeSystem: V2UpgradeSystem;
+    readonly audio: V2AudioAdapter;
+    readonly ads: V2AdAdapter;
+
+    private readonly storage: StorageLike;
+    private runtimeConfig: V2RuntimeConfig;
+
+    constructor(options?: V2AppRuntimeOptions) {
+        this.storage = options?.storage ?? createPlatformStorage();
+        this.save = new V2SaveAdapter(this.storage);
+        this.progression = new V2Progression(this.save);
+        this.upgradeSystem = new V2UpgradeSystem(this.save);
+        this.audio = options?.audio ?? createNoopAudioAdapter();
+        this.ads = options?.ads ?? createStubAdAdapter();
+        const cfg = options?.runtimeConfig ?? V2_DEFAULT_RUNTIME_CONFIG;
+        this.runtimeConfig = { mode: cfg.mode, levelId: cfg.levelId, seed: cfg.seed };
+    }
+
+    /** 设置当前运行时配置（G2 战斗读取；不写入永久存档） */
+    setRuntimeConfig(config: V2RuntimeConfig): void {
+        this.runtimeConfig = { mode: config.mode, levelId: config.levelId, seed: config.seed };
+    }
+
+    /** 读取当前运行时配置的副本 */
+    getRuntimeConfig(): V2RuntimeConfig {
+        return { ...this.runtimeConfig };
+    }
+
+    /** 暴露存储后端（诊断/测试用；业务层请使用 save/progression/upgradeSystem） */
+    getStorage(): StorageLike {
+        return this.storage;
+    }
+
+    /** 立即把当前存档写回存储（诊断/测试用；业务操作已自动写回） */
+    saveNow(): boolean {
+        return this.save.save();
+    }
+
+    /** 从存储重新读取并校验存档（诊断/测试用） */
+    reloadFromStorage(): V2SaveData {
+        return this.save.load();
+    }
+}
+
+/** 值别名：V2AppContext.getInstance() 等价于 V2AppRuntime.getInstance()；类型仍为上方接口 */
+export const V2AppContext = V2AppRuntime;
