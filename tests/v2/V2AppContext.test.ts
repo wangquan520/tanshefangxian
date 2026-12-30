@@ -80,7 +80,7 @@ describe('v2 G1 V2AppContext 单例与依赖注入', () => {
         assert.equal(storage.getItem(SAVE_KEY), null);
     });
 
-    it('初始化不覆盖已有 v2 存档，音频/广告默认使用 G0 桩', async () => {
+    it('初始化不覆盖已有 v2 存档，音频默认 Noop、广告默认生产安全适配器', async () => {
         const existing = JSON.stringify({
             version: 1,
             unlockedLevel: 4,
@@ -101,7 +101,9 @@ describe('v2 G1 V2AppContext 单例与依赖注入', () => {
         assert.equal(runtime.audio.setMuted(true), true);
         assert.equal(runtime.audio.setVolume(0.5), 1);
         const ad = await runtime.ads.showRewardedVideo('revive');
-        assert.equal(ad.ok, true);
+        // G5：默认广告适配器为生产安全实现，非微信环境 / 未配置广告位不得返回成功
+        assert.equal(ad.ok, false);
+        assert.equal(ad.reason, 'unavailable');
     });
 
     it('reloadFromStorage 重新读取并校验存档', () => {

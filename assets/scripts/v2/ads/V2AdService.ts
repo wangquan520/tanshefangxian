@@ -1,7 +1,8 @@
 /**
  * G4 广告服务（纯 TS，不依赖 'cc'，不直接调用微信广告 API）。
  *
- * 通过 V2AdAdapter（默认 Stub / 开发环境 Mock，微信环境由 V2WeChatAdAdapter 包装 WeChatAdapter）
+ * 通过 V2AdAdapter（G5 默认不可用；正式运行时由 V2AppContext.createProductionAdAdapter 包装 WeChatAdapter；
+ * 测试显式注入 Stub/自定义适配器）
  * 提供两个点位：
  *  - 'gold_double'：胜利结算后观看激励视频，获得本次基础金币奖励的 50%（每次胜利最多一次）。
  *  - 'revive'：失败结算时观看激励视频，复活一次（每局最多 1 次，恢复 2 生命，不超过最大生命，从当前波次继续）。
@@ -11,7 +12,7 @@
  */
 
 import type { V2AdAdapter, V2AdResult, V2AppContext } from '../app/V2AppContext';
-import { createStubAdAdapter } from '../app/V2AppContext';
+import { createUnavailableAdAdapter } from '../app/V2AppContext';
 import { V2_AD_GOLD_DOUBLE_RATIO, V2_REVIVE_RULE } from '../config/V2EconomyConfig';
 
 export type V2RewardedAdStatus = 'success' | 'cancelled' | 'failed' | 'not_available' | 'busy' | 'timeout';
@@ -79,7 +80,8 @@ export class V2AdService {
     private lastResult: V2RewardedAdResult | null = null;
 
     constructor(adapter?: V2AdAdapter) {
-        this.adapter = adapter ?? createStubAdAdapter(true);
+        // G5 发布安全：未注入适配器时返回 not_available，绝不默认成功
+        this.adapter = adapter ?? createUnavailableAdAdapter();
     }
 
     /** 展示激励视频（统一状态；同一时刻只允许一个广告展示） */

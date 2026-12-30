@@ -6,7 +6,7 @@ import { afterEach, describe, it } from 'node:test';
 import { createMemoryStorage } from '../../assets/scripts/progression/SaveManager';
 
 const cc = require('cc') as any;
-const { V2AppRuntime } = require('../../assets/scripts/v2/app/V2AppContext') as typeof import('../../assets/scripts/v2/app/V2AppContext');
+const { V2AppRuntime, createStubAdAdapter } = require('../../assets/scripts/v2/app/V2AppContext') as typeof import('../../assets/scripts/v2/app/V2AppContext');
 const { V2AdService, normalizeAdResult, createWeChatAdAdapter, createV2AdServiceFromContext } = require('../../assets/scripts/v2/ads/V2AdService') as typeof import('../../assets/scripts/v2/ads/V2AdService');
 const { V2AppContext } = require('../../assets/scripts/v2/app/V2AppContext') as typeof import('../../assets/scripts/v2/app/V2AppContext');
 const { V2BattleController } = require('../../assets/scripts/v2/battle/V2BattleController') as typeof import('../../assets/scripts/v2/battle/V2BattleController');
@@ -66,10 +66,19 @@ describe('v2 G4 广告服务与复活/额外金币', () => {
         assert.equal(thrown.ok, false);
         assert.equal(thrown.status, 'failed');
         assert.equal(thrown.reason, 'exception');
-        // 从 V2AppContext 构造（Stub 默认成功）
+        // 从 V2AppContext 构造：G5 默认生产安全适配器（非微信/未配置 → 不成功）
         const runtime = V2AppRuntime.createForTests({ storage: createMemoryStorage() });
         const fromCtx = createV2AdServiceFromContext(runtime);
-        assert.equal((await fromCtx.show('gold_double')).ok, true);
+        const defaultResult = await fromCtx.show('gold_double');
+        assert.equal(defaultResult.ok, false);
+        assert.equal(defaultResult.status, 'not_available');
+        // 显式注入 Stub 时才返回成功（仅供测试/开发）
+        const stubRuntime = V2AppRuntime.createForTests({
+            storage: createMemoryStorage(),
+            ads: createStubAdAdapter(true),
+        });
+        const fromStub = createV2AdServiceFromContext(stubRuntime);
+        assert.equal((await fromStub.show('gold_double')).ok, true);
     });
 
     it('广告同一时刻只允许一个展示（busy）与数值计算', async () => {

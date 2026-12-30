@@ -6,7 +6,7 @@
  *     V2SaveAdapter（独立 key tance_save_v2，不触碰 v1 存档）
  *     V2Progression（关卡进度/星级/首通奖励）
  *     V2UpgradeSystem（永久成长）
- *     V2RuntimeAudio/V2AdAdapter（G1 继续使用 Stub/Noop 实现）
+ *     V2RuntimeAudio（Noop）/ V2AdAdapter（G5：微信环境委托 WeChatAdapter；默认不可用，绝不 Mock 成功）
  *     当前 V2RuntimeConfig（不写入永久存档）
  *
  * 生命周期：第一次进入 V2 时创建；场景切换复用同一实例；重启后从本地存储恢复；
@@ -14,7 +14,7 @@
  */
 
 import type { StorageLike } from '../../progression/SaveManager';
-import { createPlatformStorage } from '../../platform/WeChatAdapter';
+import { createPlatformStorage, isWeChat, wechatAdapter } from '../../platform/WeChatAdapter';
 import { V2SaveAdapter } from '../adapters/V2SaveAdapter';
 import { V2_DEFAULT_RUNTIME_CONFIG, type V2RuntimeConfig } from '../config/V2GameConfig';
 import type { V2SaveData } from '../config/V2SaveSchema';
@@ -60,10 +60,45 @@ export function createNoopAudioAdapter(): V2AudioAdapter {
     };
 }
 
-/** 模拟广告桩：开发环境直接返回成功 */
+/**
+ * 模拟广告桩：仅供单元测试/开发诊断显式注入。
+ * G5 发布安全：生产运行时默认不再使用该桩（见 createUnavailableAdAdapter）。
+ */
 export function createStubAdAdapter(alwaysOk = true): V2AdAdapter {
     return {
         showRewardedVideo: async () => (alwaysOk ? { ok: true } : { ok: false, reason: 'not_available' }),
+    };
+}
+
+/**
+ * 生产安全默认广告适配器（G5）：不发放任何奖励，统一返回 not_available。
+ * 正式环境未注入真实微信适配器（或未配置广告位）时，游戏仍可正常运行但不会误发奖励/复活。
+ */
+export function createUnavailableAdAdapter(): V2AdAdapter {
+    return {
+        showRewardedVideo: async () => ({ ok: false, reason: 'not_available' }),
+    };
+}
+
+/**
+ * 正式默认广告适配器（G5）：微信环境委托 WeChatAdapter（真实激励视频，广告位由
+ * __TANCE_CONFIG__ / configureAdUnitIds 注入；未配置返回 not_configured → not_available）；
+ * 非微信环境返回 unavailable → not_available。任何异常都降级为失败，绝不抛出。
+ * 不使用 Mock/Stub 冒充成功结果；测试需要成功时请显式注入 createStubAdAdapter / 自定义适配器。
+ */
+export function createProductionAdAdapter(): V2AdAdapter {
+    return {
+        async showRewardedVideo(placement) {
+            try {
+                if (!isWeChat()) {
+                    return { ok: false, reason: 'unavailable' };
+                }
+                const result = await wechatAdapter.showRewardedVideo(placement);
+                return { ok: Boolean(result && result.ok), reason: result?.reason };
+            } catch (err) {
+                return { ok: false, reason: 'error' };
+            }
+        },
     };
 }
 
@@ -122,7 +157,8 @@ export class V2AppRuntime implements V2AppContext {
         this.progression = new V2Progression(this.save);
         this.upgradeSystem = new V2UpgradeSystem(this.save);
         this.audio = options?.audio ?? createNoopAudioAdapter();
-        this.ads = options?.ads ?? createStubAdAdapter();
+        // G5 发布安全：正式默认走微信真实广告适配器（未配置/非微信环境 → not_available），绝不默认成功
+        this.ads = options?.ads ?? createProductionAdAdapter();
         const cfg = options?.runtimeConfig ?? V2_DEFAULT_RUNTIME_CONFIG;
         this.runtimeConfig = { mode: cfg.mode, levelId: cfg.levelId, seed: cfg.seed };
     }

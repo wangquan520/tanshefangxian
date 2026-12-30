@@ -27,6 +27,7 @@ import { createGraphicsNode, createLabel, createUINode, drawPanel, toColor } fro
 import { addArtSprite } from '../../ui/ArtSprites';
 import { V2_DESIGN_HEIGHT, V2_DESIGN_WIDTH } from '../config/V2GameConfig';
 import { V2AppRuntime } from '../app/V2AppContext';
+import { V2AdService } from '../ads/V2AdService';
 import { createCocosSceneLoader } from '../navigation/V2CocosSceneLoader';
 import { V2SceneNavigator, type V2SceneLoader } from '../navigation/V2SceneNavigator';
 import { V2BattleController } from '../battle/V2BattleController';
@@ -317,6 +318,8 @@ export class V2BattleView {
             save: this.runtime.save,
             seed: this.seed,
             enableReviveFlow: true,
+            // G5：使用运行时广告适配器（默认不可用；测试/微信环境由 V2AppRuntime 注入）
+            adService: new V2AdService(this.runtime.ads),
         });
         this.lastState = '';
         this.lastWaveIndex = 0;
